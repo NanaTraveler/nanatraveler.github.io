@@ -240,3 +240,27 @@ textarea.bk{min-height:110px;font-size:12px;font-family:ui-monospace,monospace}
 .ln a.tx{flex:1}
 .wc .en{padding:2px 0}
 .dl .t small+small{margin-top:1px}
+
+/* v1.1 옵션 시트, 카드 탭 반복 */
+.topr{display:flex;align-items:center;gap:8px}
+.opt{width:40px;height:40px;display:grid;place-items:center;border:var(--bd);background:var(--panel);color:var(--ink);border-radius:var(--r);cursor:pointer;padding:0}
+body[data-c=book] .opt,body[data-c=sky] .opt{border-radius:50%}
+.opt svg{width:20px;height:20px}
+dialog.sheet{width:min(480px,94vw);text-align:left;padding:18px 16px 20px}
+.sheet-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.sheet-h b{font-size:20px;font-weight:900}
+.sheet-h .x{width:40px;height:40px;border:0;background:var(--soft);border-radius:50%;font-size:16px;cursor:pointer;color:var(--ink)}
+.og{margin-top:14px}
+.og .fl{margin-bottom:6px}
+.seg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;border:var(--bd);border-radius:calc(var(--r)/2 + 8px);overflow:hidden}
+.seg3 button{min-height:48px;border:0;border-left:2px solid var(--line);background:var(--panel);color:var(--ink);font-size:15px;font-weight:700;cursor:pointer;padding:0 4px}
+.seg3 button:first-child{border-left:0}
+.seg3 button.on{background:var(--btn);color:var(--btnInk)}
+.og .hint{font-size:13px;color:var(--dim);margin-top:6px}
+.all.wide{display:block;width:100%;min-height:48px;margin:0 0 12px;border:var(--bd);background:var(--btn);color:var(--btnInk);font-weight:800;font-size:16px;border-radius:calc(var(--r)/2 + 8px);cursor:pointer}
+a.wc{display:block;text-decoration:none;color:inherit;cursor:pointer;-webkit-user-select:none;user-select:none}
+a.wc:active{transform:scale(.97)}
+.wc .rep{margin-top:6px;font-size:12px;color:var(--dim);display:flex;justify-content:center;gap:4px}
+.wc .rep i{width:7px;height:7px;border-radius:50%;background:var(--line);display:inline-block}
+.wc .rep i.on{background:var(--hot)}
+.cardhint{font-size:13px;color:var(--dim);margin:8px 0 0;text-align:center}

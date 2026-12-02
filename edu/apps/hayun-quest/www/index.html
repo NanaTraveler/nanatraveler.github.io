@@ -11,7 +11,7 @@
 <body data-c="pixel">
 <template id="ui">
 <div id="app">
-<header class="top"><div><h1>하윤 공주 영어 퀘스트</h1><div style="font-size:13px;color:var(--dim)">엄마·아빠 진행용</div></div><div class="lv" id="lv">LV.1</div></header>
+<header class="top"><div><h1>하윤 공주 영어 퀘스트</h1><div style="font-size:13px;color:var(--dim)">엄마·아빠 진행용</div></div><div class="topr"><div class="lv" id="lv">LV.1</div><button type="button" class="opt" id="optBtn" aria-label="옵션"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 7h10v2H4zm12-2h2v6h-2zm-2 2h6v2h-6zM4 15h4v2H4zm6-2h2v6h-2zm2 2h8v2h-8z"/></svg></button></div></header>
 <div class="xp"><div class="xpb"><i id="xpf"></i></div><span class="xpt" id="xpt"></span></div>
 <main id="main"></main>
 </div>
@@ -24,6 +24,7 @@
 </nav>
 <div class="toast" id="toast" role="status"><p id="toastT"></p><button type="button" id="toastB">확인</button></div>
 <dialog id="lvd"><div class="conf" id="conf"></div><div id="lvArt"></div><div class="up" id="lvUp">LEVEL UP!</div><div id="lvMsg" style="margin-bottom:14px"></div><button class="btn" id="lvOk" type="button">계속하기</button></dialog>
+<dialog id="optd" class="sheet"><div class="sheet-h"><b>옵션</b><button type="button" class="x" id="optClose" aria-label="닫기">✕</button></div><div id="optBody"></div></dialog>
 </template>
 <div id="root"></div>
 <script src="js/content.js"></script>

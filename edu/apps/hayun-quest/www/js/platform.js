@@ -52,7 +52,6 @@ window.Platform = (() => {
     if (window.speechSynthesis) {
       return new Promise(res => {
         try {
-          speechSynthesis.cancel();
           list.forEach((t, i) => {
             const u = new SpeechSynthesisUtterance(t);
             u.lang = 'en-US'; u.rate = rate; if (voice) u.voice = voice;
@@ -63,6 +62,12 @@ window.Platform = (() => {
       });
     }
     return false;
+  }
+
+  function stop() {
+    try { if (native && P.TextToSpeech) P.TextToSpeech.stop(); } catch (e) {}
+    try { if (ctts) ctts.stop(); } catch (e) {}
+    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
   }
 
   /* ---- 바깥 링크(유튜브, 구글 번역) ---- */
@@ -102,5 +107,5 @@ window.Platform = (() => {
   function canPublish() { return !!cart; }
   async function publish(html) { if (!cart) return false; try { await cart.publish(html); return true; } catch (e) { return false; } }
 
-  return { native, init, isReady: () => ready, load, save, canSpeak, speak, openUrl, scheduleNotifications, canPublish, publish };
+  return { native, init, isReady: () => ready, load, save, canSpeak, speak, stop, openUrl, scheduleNotifications, canPublish, publish };
 })();

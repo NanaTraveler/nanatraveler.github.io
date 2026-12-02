@@ -4,7 +4,7 @@
  */
 (() => {
 'use strict';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const SCHEMA = 2;
 const KEY = 'hy-pq';
 const C = window.CONTENT;
@@ -58,7 +58,7 @@ function lesson(ds) {
 const songOf = L => C.songs[L.song] || ['', ''];
 
 /* ---------- 상태 ---------- */
-const DEF = { schema: SCHEMA, c: 'pixel', dress: '#ff5d9e', hair: '#6b3b2a', start: FIRST, remind: '20:30', weekly: '19:00', rate: 0.8, logs: {}, seenLv: 1, savedAt: '' };
+const DEF = { schema: SCHEMA, c: 'pixel', dress: '#ff5d9e', hair: '#6b3b2a', start: FIRST, remind: '20:30', weekly: '19:00', rate: 0.8, rep: 3, gap: 1200, logs: {}, seenLv: 1, savedAt: '' };
 function migrate(o) {
   if (!o || typeof o !== 'object') return Object.assign({}, DEF);
   const s = Object.assign({}, DEF, o);
@@ -67,6 +67,9 @@ function migrate(o) {
     s.logs = s.logs || {};
   }
   if (!['pixel', 'book', 'sky'].includes(s.c)) s.c = 'pixel';
+  if (![0.7, 0.8, 1].includes(Number(s.rate))) s.rate = 0.8;
+  if (![1, 2, 3].includes(Number(s.rep))) s.rep = 3;
+  if (![700, 1200, 2000].includes(Number(s.gap))) s.gap = 1200;
   s.schema = SCHEMA;
   return s;
 }
@@ -142,11 +145,25 @@ const SPK = '<svg class="spk" viewBox="0 0 24 24" fill="currentColor" aria-hidde
 const trUrl = t => 'https://translate.google.com/?sl=en&tl=ko&op=translate&text=' + encodeURIComponent(t);
 /* 소리 기능이 없는 화면에서는 같은 요소가 구글 번역 링크로 동작한다 */
 const sayTag = (t, cls, inner) => '<a class="' + cls + '" href="' + trUrl(t) + '" target="_blank" rel="noopener" data-say="' + esc(t) + '">' + inner + '</a>';
-function speak(list, el) {
+let tok = 0;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+/* list 를 하나씩 읽고 사이에 gap 만큼 쉰다. 새로 누르면 이전 읽기는 멈춘다. */
+async function speak(list, el) {
+  if (typeof list === 'string') list = [list];
+  const my = ++tok; PF.stop();
   document.querySelectorAll('.speaking').forEach(x => x.classList.remove('speaking'));
   const card = el && el.closest('.wc'); if (card) card.classList.add('speaking');
-  PF.speak(list, S.rate || 0.8).then(() => { if (card) card.classList.remove('speaking'); });
+  const dots = card ? card.querySelectorAll('.rep i') : [];
+  dots.forEach(d => d.classList.remove('on'));
+  for (let i = 0; i < list.length; i++) {
+    if (my !== tok) break;
+    if (dots[i]) dots[i].classList.add('on');
+    await PF.speak([list[i]], S.rate || 0.8);
+    if (i < list.length - 1 && my === tok) await sleep(S.gap || 1200);
+  }
+  if (my === tok && card) card.classList.remove('speaking');
 }
+const repeat = t => Array(Math.max(1, S.rep || 3)).fill(t);
 const TIPS = [[/th/i, 'th', '혀끝을 윗니에 살짝 대고 바람을 내요. ㅆ, ㄷ과 달라요.'], [/f/i, 'f', '윗니로 아랫입술을 살짝 물고 바람을 내요.'], [/v/i, 'v', 'f 모양 그대로 목을 울려요. ㅂ과 달라요.'], [/r/i, 'r', '입술을 동그랗게, 혀는 어디에도 안 닿게요.'], [/l/i, 'l', '혀끝을 윗니 뒤 잇몸에 붙였다 떼요.'], [/z/i, 'z', '벌 소리 zzz처럼 목을 울려요.'], [/sh/i, 'sh', '입술을 앞으로 내밀고 쉬~ 하듯이요.']];
 function tips(L) {
   const txt = [...L.words.map(w => w[0]), L.ph[0], L.se[0]].join(' ');
@@ -186,10 +203,10 @@ function vToday() {
     : ds === t ? (L.p === 5 ? '오늘은 복습하는 날이에요. 밀린 날이 있으면 같이 해요.' : L.p === 6 ? '오늘은 그림책 읽는 날이에요. 천천히 즐겁게요.' : '오늘 노래는 「' + sg[0] + '」예요. 단어를 누르면 소리가 나와요.')
     : st === 'miss' ? '이 날 건 아직 남아 있어요. 지금 해도 도장 찍혀요.' : '아직 안 온 날이에요. 미리 봐 두면 편해요.';
   const nos = sp ? '' : '<div class="nos">이 화면에서는 소리가 안 나와요. 단어를 누르면 구글 번역이 열리고, 거기서 스피커를 누르면 들을 수 있어요.</div>';
-  const rate = S.rate || 0.8;
-  const words = '<div class="words">' + L.words.map(w => '<div class="wc">' + sayTag(w[0], 'tap', '<div class="en">' + esc(w[0]) + '</div>') + '<div class="ko">' + esc(w[1]) + '</div><div class="two">' + (sp ? '<button type="button" class="x3" data-say3="' + esc(w[0]) + '" aria-label="' + esc(w[0]) + ' 세 번 듣기">3번</button>' : '') + '</div></div>').join('') + '</div>';
+  const rep = Math.max(1, S.rep || 3);
+  const words = '<div class="words">' + L.words.map(w => '<a class="wc" href="' + trUrl(w[0]) + '" target="_blank" rel="noopener" data-say="' + esc(w[0]) + '" data-rep="1" aria-label="' + esc(w[0]) + ' ' + rep + '번 듣기"><div class="en">' + esc(w[0]) + '</div><div class="ko">' + esc(w[1]) + '</div>' + (sp && rep > 1 ? '<div class="rep">' + '<i></i>'.repeat(rep) + '</div>' : '') + '</a>').join('') + '</div>' + (sp ? '<p class="cardhint">카드를 누르면 ' + rep + '번 읽어 줘요</p>' : '');
   const lines = [['단어+1', L.ph], ['오늘의 문장', L.se]].map(r => '<div class="ln"><span class="k">' + r[0] + '</span>' + sayTag(r[1][0], 'tx tap', '<div class="en">' + esc(r[1][0]) + SPK + '</div><div class="ko">' + esc(r[1][1]) + '</div>') + '</div>').join('');
-  const ctl = sp ? '<div class="ctl"><button type="button" class="all" id="playAll">▶ 전체 듣기</button><div class="spd">' + [['.7', '천천히', rate < .75], ['.8', '기본', rate >= .75 && rate < .95], ['1', '빠르게', rate >= .95]].map(x => '<button type="button" data-rate="' + x[0] + '" class="' + (x[2] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div></div>' : '';
+  const ctl = sp ? '<button type="button" class="all wide" id="playAll">▶ 전체 듣기</button>' : '';
   const meta = '<div class="meta"><span>노래</span><span>' + esc(sg[0]) + '</span><span>그림책</span><span>' + esc(L.book) + '</span><span>알파벳</span><span>' + (L.L ? '<span class="letter">' + esc(L.L) + '</span>' + (L.L.length === 1 ? ' ' + esc(L.L.toLowerCase()) + ' · 자석으로 보여 주기' : '') : 'ABC 노래 한 번') + '</span></div>';
   const guide = '<section class="box guide">' + (ds > t ? '<p class="note" style="margin:0 0 8px">이 날이 되면 체크할 수 있어요.</p>' : '<div class="prog"><div class="b"><i style="width:' + (n / 6 * 100) + '%"></i></div><span>' + n + ' / 6</span></div><p class="note" style="margin:0 0 6px">하나 끝날 때마다 체크해 주세요. 6개 다 하면 도장이 찍혀요.</p>') +
     '<ol>' + ST.map(x => { const on = its.includes(x[0]); return '<li class="' + (on ? 'on' : '') + '"><div><div class="top2"><span class="gt">' + x[1] + (x[2] ? ' <small>' + x[2] + '</small>' : '') + '</span>' + (ds > t ? '' : '<button type="button" class="ckb' + (on ? ' on' : '') + '" data-step="' + x[0] + '" aria-pressed="' + on + '" aria-label="' + x[1] + ' 완료">' + (on ? '✓' : '') + '</button>') + '</div>' + stepBody(x[0], L) + '</div></li>'; }).join('') + '</ol></section>';
@@ -264,6 +281,17 @@ function vSet() {
     '<p class="ver">앱 ' + APP_VERSION + ' · 콘텐츠 ' + esc(C.version) + ' · ' + esc(C.months[0][1]) + '~' + esc(C.months[C.months.length - 1][1]) + '</p>';
 }
 
+/* ---------- 옵션 시트 (상단 옵션 버튼) ---------- */
+function optHtml() {
+  const seg = (k, list) => '<div class="seg3">' + list.map(([v, t]) => '<button type="button" data-opt="' + k + ':' + v + '" class="' + (Number(S[k]) === v ? 'on' : '') + '">' + t + '</button>').join('') + '</div>';
+  const sp = PF.canSpeak();
+  return (sp ? '' : '<div class="nos" style="margin-top:8px">이 화면에서는 소리가 나오지 않아요. 앱에서는 폰 음성으로 읽어 줘요.</div>') +
+    '<div class="og"><span class="fl">읽는 속도</span>' + seg('rate', [[0.7, '천천히'], [0.8, '보통'], [1, '빠르게']]) + '</div>' +
+    '<div class="og"><span class="fl">카드 누를 때 읽는 횟수</span>' + seg('rep', [[1, '1번'], [2, '2번'], [3, '3번']]) + '</div>' +
+    '<div class="og"><span class="fl">읽고 쉬는 시간</span>' + seg('gap', [[700, '짧게'], [1200, '보통'], [2000, '길게']]) + '<p class="hint">따라 말할 시간이 부족하면 길게로 바꿔 주세요.</p></div>' +
+    (sp ? '<button type="button" class="btn" id="optTest" style="margin-top:16px">들어 보기</button>' : '');
+}
+
 /* ---------- 렌더 ---------- */
 const VIEWS = { today: vToday, cal: vCal, stamp: vStamp, log: vLog, set: vSet };
 const view = () => { const v = (location.hash || '#today').slice(1); return VIEWS[v] ? v : 'today'; };
@@ -321,14 +349,14 @@ function onClick(e) {
   if (ext && PF.native) { e.preventDefault(); PF.openUrl(ext.href); return; }
   const s = e.target.closest('[data-say]');
   if (s) {
-    if (PF.canSpeak()) { e.preventDefault(); speak(s.dataset.say, s); }
+    if (PF.canSpeak()) { e.preventDefault(); speak(s.dataset.rep ? repeat(s.dataset.say) : s.dataset.say, s); }
     else if (PF.native) { e.preventDefault(); PF.openUrl(s.href); }
     return;
   }
   const g = e.target.closest('[data-go]');
   if (g) { const d = g.dataset.go; if (d < FIRST || d > C.end) return; sel = d; if (view() !== 'today') location.hash = 'today'; else render(); scrollTo(0, 0); return; }
-  const s3 = e.target.closest('[data-say3]'); if (s3) { const w = s3.dataset.say3; speak([w, w, w], s3); return; }
-  const rt = e.target.closest('[data-rate]'); if (rt) { S.rate = +rt.dataset.rate; render(); save(); speak('Hello, princess!'); return; }
+  const op = e.target.closest('[data-opt]');
+  if (op) { const [k, v] = op.dataset.opt.split(':'); S[k] = +v; save(); $('#optBody').innerHTML = optHtml(); render(); if (k !== 'rep') speak(k === 'gap' ? ['Hello', 'Hello'] : 'Hello, princess!'); return; }
   const mo = e.target.closest('[data-mon]'); if (mo) { mon = mo.dataset.mon; render(); return; }
   const c = e.target.closest('[data-con]'); if (c) { S.c = c.dataset.con; render(); save(); return; }
   const dr = e.target.closest('[data-dress]'); if (dr) { S.dress = dr.dataset.dress; render(); save(); return; }
@@ -347,13 +375,16 @@ function onClick(e) {
     else { render(); scrollTo(0, y); }
     save(); return;
   }
-  const id = e.target.id;
+  const idEl = e.target.closest('button[id], a[id]'); const id = idEl ? idEl.id : '';
+  if (id === 'optBtn') { $('#optBody').innerHTML = optHtml(); try { $('#optd').showModal(); } catch (x) {} return; }
+  if (id === 'optClose') { $('#optd').close(); return; }
+  if (id === 'optTest') { const L = lesson(sel || today()); speak(repeat(L ? L.words[0][0] : 'apple'), null); return; }
   if (id === 'playAll') { const L = lesson(sel || today()); if (L) speak([...L.words.map(w => w[0]), L.ph[0], L.se[0]]); return; }
   if (id === 'lvOk') { $('#lvd').close(); return; }
-  if (id === 'toastB') { $('#toast').classList.remove('on'); if (e.target.textContent !== '확인') { sel = null; location.hash = 'today'; render(); } return; }
+  if (id === 'toastB') { $('#toast').classList.remove('on'); if (idEl.textContent !== '확인') { sel = null; location.hash = 'today'; render(); } return; }
   if (id === 'cp') { const txt = JSON.stringify(S); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('백업을 복사했어요')).catch(() => { $('#bk').value = txt; toast('아래 칸의 내용을 길게 눌러 복사해 주세요'); }); return; }
   if (id === 'imp') { try { const o = JSON.parse($('#bk').value); if (!o || typeof o.logs !== 'object') throw 0; S = migrate(o); save('복원했어요'); render(); } catch (x) { toast('백업 내용이 올바르지 않아요'); } return; }
-  if (id === 'rs') { if (e.target.dataset.c) { S.logs = {}; S.seenLv = 1; S.start = today() < FIRST ? FIRST : today(); save('기록을 지웠어요'); render(); } else { e.target.dataset.c = 1; e.target.textContent = '한 번 더 누르면 지워져요'; } }
+  if (id === 'rs') { if (idEl.dataset.c) { S.logs = {}; S.seenLv = 1; S.start = today() < FIRST ? FIRST : today(); save('기록을 지웠어요'); render(); } else { idEl.dataset.c = 1; idEl.textContent = '한 번 더 누르면 지워져요'; } }
 }
 function onChange(e) {
   const f = e.target.closest('#rec'); if (!f) return;
