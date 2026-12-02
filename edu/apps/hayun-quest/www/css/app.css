@@ -264,3 +264,9 @@ a.wc:active{transform:scale(.97)}
 .wc .rep i{width:7px;height:7px;border-radius:50%;background:var(--line);display:inline-block}
 .wc .rep i.on{background:var(--hot)}
 .cardhint{font-size:13px;color:var(--dim);margin:8px 0 0;text-align:center}
+
+/* iOS 홈 화면 앱: 노치·홈 바 영역 피하기 */
+.top{padding-top:calc(18px + env(safe-area-inset-top,0px))}
+#app{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+html{-webkit-text-size-adjust:100%}
+input,textarea,select{font-size:16px}
