@@ -1,0 +1,13 @@
+{
+  "appId": "com.jun.hayunquest",
+  "appName": "하윤 공주 영어",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#FF4F93"
+    }
+  }
+}
