@@ -4,7 +4,7 @@
  */
 (() => {
 'use strict';
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const SCHEMA = 2;
 const KEY = 'hy-pq';
 const C = window.CONTENT;
@@ -269,13 +269,15 @@ function vLog() {
 }
 
 /* ---------- 설정 ---------- */
+const ICS = 'https://nanatraveler.github.io/edu/apps/hayun-quest/www/reminders/';
 const CON = [['pixel', '픽셀 공주 퀘스트', '밝은 8비트 게임', '#e8f5ff'], ['book', '동화책 왕국', '말랑한 그림책', '#fff3f7'], ['sky', '무지개 궁전', '맑은 하늘빛', '#eaf4ff']];
 const DR = ['#ff5d9e', '#ff4f4f', '#ffb02e', '#ffe066', '#5fe0c0', '#5aa9ff', '#b28dff', '#fff7fb'], HR = ['#6b3b2a', '#2b2b3a', '#e8b23a', '#c8562f', '#8a5cf6'];
 function vSet() {
   return sec('화면 컨셉', '', '<section class="box"><div class="themes">' + CON.map(c => '<button type="button" class="pv' + (S.c === c[0] ? ' on' : '') + '" data-con="' + c[0] + '"><span class="sw" style="background:' + c[3] + '"><span style="width:38px;height:38px;display:block">' + stampSvg(c[0]) + '</span></span><b>' + c[1] + '</b><span style="color:var(--dim)">' + c[2] + '</span></button>').join('') + '</div></section>') +
     sec('하윤 공주 꾸미기', '', '<section class="box"><div style="display:flex;gap:14px;align-items:center;margin-bottom:10px"><div class="hop">' + sprite(PR[0], 64, true) + '</div><p class="note" style="margin:0">드레스랑 머리 색은 하윤이가 직접 고르게 해 주세요.</p></div><span class="fl">드레스</span><div class="sws">' + DR.map(c => '<button type="button" class="sw2' + (S.dress === c ? ' on' : '') + '" data-dress="' + c + '" style="background:' + c + '" aria-label="드레스 색"></button>').join('') + '</div><span class="fl">머리</span><div class="sws">' + HR.map(c => '<button type="button" class="sw2' + (S.hair === c ? ' on' : '') + '" data-hair="' + c + '" style="background:' + c + '" aria-label="머리 색"></button>').join('') + '</div></section>') +
     sec('알림', PF.native ? '앱 알림' : '화면 알림', '<form class="box" id="setf"><label class="fl" for="rt">매일 알림 (그날 도장이 없을 때)</label><input type="time" id="rt" value="' + esc(S.remind) + '"><label class="fl" for="wt">일요일 마감 알림 (안 한 날이 있을 때)</label><input type="time" id="wt" value="' + esc(S.weekly) + '"><button class="btn" type="submit">알림 저장</button>' +
-      '<p class="note">' + (PF.native ? '도장을 받은 날은 그날 알림이 자동으로 빠져요.' : '웹 미리보기에서는 화면이 열려 있을 때만 알려요. 앱에서는 폰 알림으로 와요.') + '</p>' +
+      '<p class="note">' + (PF.native ? '도장을 받은 날은 그날 알림이 자동으로 빠져요.' : '웹 버전은 열려 있을 때만 화면 알림이 떠요. 닫혀 있을 때도 알림을 받으려면 아래 캘린더 알림을 추가하세요.') + '</p>' +
+      (PF.native ? '' : '<div class="tips" style="margin-top:6px"><b>아이폰 캘린더 알림</b><p style="margin:4px 0 8px">눌러서 캘린더에 추가하면 매일 정한 시각과 일요일 19:00에 알림이 와요. 도장을 받은 날도 알림은 오니 그날은 넘기시면 돼요.</p><div class="seg3" style="grid-template-columns:repeat(5,minmax(0,1fr))">' + ['19:30', '20:00', '20:30', '21:00', '21:30'].map(t => '<a class="ics" target="_blank" rel="noopener" href="' + ICS + 'daily-' + t.replace(':', '') + '.ics" style="display:grid;place-items:center;min-height:44px;font-weight:700;font-size:14px;text-decoration:none;color:var(--ink);border-left:2px solid var(--line)">' + t + '</a>').join('') + '</div></div>') +
       '<details><summary>알림 규칙</summary><ol class="rules"><li>진행 체크 6개를 다 하면 그날 도장이 찍혀요.</li><li>지난 날짜에 도장이 없으면 그 주에 할 일로 남아요.</li><li>지난주에 못 한 날은 이번 주까지 남고, 그 전 날은 목록에서 빠져요.</li><li>매일 ' + esc(S.remind) + ': 그날 도장이 없으면 알림.</li><li>일요일 ' + esc(S.weekly) + ': 안 한 날이 남아 있으면 알림.</li><li>월요일 아침 8시: 지난주에 못 한 날 안내.</li></ol></details></form>') +
     sec('백업', '', '<section class="box"><p class="note" style="margin:0 0 8px">폰을 바꾸거나 앱을 다시 깔 때 쓰세요. 복사한 내용을 메모장 등에 저장해 두면 돼요.</p><div class="row2" style="margin-top:0"><button type="button" class="btn sub" id="cp">백업 복사</button><button type="button" class="btn sub" id="imp">붙여 넣어 복원</button></div><textarea class="bk" id="bk" placeholder="여기에 백업 내용을 붙여 넣고 복원을 누르세요" style="margin-top:10px"></textarea><button type="button" class="btn sub" id="rs">기록 전부 지우기</button></section>') +
     '<p class="ver">앱 ' + APP_VERSION + ' · 콘텐츠 ' + esc(C.version) + ' · ' + esc(C.months[0][1]) + '~' + esc(C.months[C.months.length - 1][1]) + '</p>';
@@ -289,7 +291,8 @@ function optHtml() {
     '<div class="og"><span class="fl">읽는 속도</span>' + seg('rate', [[0.7, '천천히'], [0.8, '보통'], [1, '빠르게']]) + '</div>' +
     '<div class="og"><span class="fl">카드 누를 때 읽는 횟수</span>' + seg('rep', [[1, '1번'], [2, '2번'], [3, '3번']]) + '</div>' +
     '<div class="og"><span class="fl">읽고 쉬는 시간</span>' + seg('gap', [[700, '짧게'], [1200, '보통'], [2000, '길게']]) + '<p class="hint">따라 말할 시간이 부족하면 길게로 바꿔 주세요.</p></div>' +
-    (sp ? '<button type="button" class="btn" id="optTest" style="margin-top:16px">들어 보기</button>' : '');
+    (sp ? '<button type="button" class="btn" id="optTest" style="margin-top:16px">들어 보기</button><p class="hint" style="margin-top:8px">지금 쓰는 목소리: ' + esc(PF.voiceName()) + '</p>' : '') +
+    (PF.ios && !PF.native ? '<div class="tips" style="margin-top:10px"><b>아이폰 소리 팁</b><ul style="margin:6px 0 0;padding-left:18px"><li>소리가 안 나면 무음 스위치와 볼륨을 확인해 주세요.</li><li>더 자연스러운 목소리: 설정 › 손쉬운 사용 › 말하기 콘텐츠 › 음성 › 영어 에서 Samantha 나 Ava 의 향상된 음성을 받아 두면 자동으로 그 목소리를 써요. (iOS 버전에 따라 메뉴 이름이 조금 달라요)</li></ul></div>' : '');
 }
 
 /* ---------- 렌더 ---------- */
@@ -423,6 +426,7 @@ async function boot() {
   const h0 = homework().length;
   if (h0) setTimeout(() => { if (!$('#toast').classList.contains('on')) toast('안 한 날 ' + h0 + '일이 기다리고 있어요'); }, 900);
   startWebReminders();
+  if (PF.ios && !PF.native && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches) setTimeout(() => toast('Safari 공유 버튼 › 홈 화면에 추가 하면 앱처럼 쓸 수 있어요'), 2500);
   await PF.init();
   render();
   if (PF.native) {

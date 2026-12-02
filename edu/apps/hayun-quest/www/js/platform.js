@@ -7,13 +7,27 @@ window.Platform = (() => {
   const P = (cap && cap.Plugins) || {};
   let ctts = null, cart = null, voice = null, ready = false;
 
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  /* 영어(미국) 음성 고르기: 고음질(Enhanced/Premium) → 자연스러운 이름 → 아무 en-US → 아무 영어 */
   function pickVoice() {
     try {
-      const vs = speechSynthesis.getVoices().filter(v => /^en[-_]US/i.test(v.lang));
-      voice = vs.find(v => /Samantha|Google US|Aria|Jenny|Ava/i.test(v.name)) || vs[0] || null;
+      const all = speechSynthesis.getVoices();
+      const us = all.filter(v => /^en[-_]US/i.test(v.lang)), en = all.filter(v => /^en/i.test(v.lang));
+      const good = /Samantha|Ava|Allison|Nicky|Susan|Zoe|Google US English|Aria|Jenny/i;
+      voice = us.find(v => /premium|enhanced|향상/i.test(v.name) && good.test(v.name)) || us.find(v => good.test(v.name)) || us[0] || en[0] || null;
     } catch (e) { voice = null; }
   }
-  try { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {}
+  try { pickVoice(); speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) {}
+  /* 아이폰: 첫 터치 때 소리 없는 짧은 읽기로 음성 기능을 깨워 둔다 (이후 자동 반복 읽기가 막히지 않게) */
+  let unlocked = false;
+  function unlock() {
+    if (unlocked || native || !window.speechSynthesis) return;
+    unlocked = true;
+    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'en-US'; speechSynthesis.speak(u); } catch (e) {}
+    if (!voice) pickVoice();
+  }
+  if (!native) ['touchend', 'click'].forEach(ev => document.addEventListener(ev, unlock, { once: true, capture: true }));
+  const keep = []; // 사파리에서 읽는 도중 객체가 사라져 onend 가 안 오는 문제 방지
 
   async function init() {
     if (!native && window.claude && typeof window.claude.use === 'function') {
@@ -50,15 +64,24 @@ window.Platform = (() => {
       try { await ctts.speak(list.map(t => ({ text: t, language: 'en', rate })), { language: 'en', rate }); return true; } catch (e) { return false; }
     }
     if (window.speechSynthesis) {
+      if (!voice) pickVoice();
       return new Promise(res => {
+        let done = false, timer = null;
+        const finish = ok => { if (done) return; done = true; clearTimeout(timer); keep.length = 0; res(ok); };
         try {
+          if (speechSynthesis.paused) speechSynthesis.resume();
           list.forEach((t, i) => {
             const u = new SpeechSynthesisUtterance(t);
-            u.lang = 'en-US'; u.rate = rate; if (voice) u.voice = voice;
-            if (i === list.length - 1) { u.onend = () => res(true); u.onerror = () => res(false); }
+            u.lang = voice ? voice.lang : 'en-US'; u.rate = rate; u.pitch = 1; u.volume = 1; if (voice) u.voice = voice;
+            if (i === list.length - 1) { u.onend = () => finish(true); u.onerror = () => finish(false); }
+            keep.push(u);
             speechSynthesis.speak(u);
           });
-        } catch (e) { res(false); }
+          // onend 가 오지 않는 기기 대비: 글자 길이로 예상 시간을 잡고, 그 뒤엔 읽는 중인지 확인
+          const est = list.join(' ').length * 110 / rate + 1200;
+          const check = () => { if (speechSynthesis.speaking || speechSynthesis.pending) timer = setTimeout(check, 300); else finish(true); };
+          timer = setTimeout(check, est);
+        } catch (e) { finish(false); }
       });
     }
     return false;
@@ -67,7 +90,7 @@ window.Platform = (() => {
   function stop() {
     try { if (native && P.TextToSpeech) P.TextToSpeech.stop(); } catch (e) {}
     try { if (ctts) ctts.stop(); } catch (e) {}
-    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+    try { if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); } catch (e) {}
   }
 
   /* ---- 바깥 링크(유튜브, 구글 번역) ---- */
@@ -107,5 +130,5 @@ window.Platform = (() => {
   function canPublish() { return !!cart; }
   async function publish(html) { if (!cart) return false; try { await cart.publish(html); return true; } catch (e) { return false; } }
 
-  return { native, init, isReady: () => ready, load, save, canSpeak, speak, stop, openUrl, scheduleNotifications, canPublish, publish };
+  return { native, init, isReady: () => ready, load, save, canSpeak, speak, stop, openUrl, ios, voiceName: () => (native ? '폰 음성 엔진' : ctts ? 'Claude 음성' : voice ? voice.name : (window.speechSynthesis ? '기본 영어 음성' : '없음')), scheduleNotifications, canPublish, publish };
 })();
