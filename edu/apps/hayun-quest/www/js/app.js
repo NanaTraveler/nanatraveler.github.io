@@ -4,7 +4,7 @@
  */
 (() => {
 'use strict';
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.6.0';
 const SCHEMA = 2;
 const KEY = 'hy-pq';
 const C = window.CONTENT;
@@ -28,12 +28,12 @@ const FIRST = C.months[0][0] + '-01';
 const pw = s => s.split(',').map(x => x.split(';'));
 const pp = s => s.split(';');
 const PR = [
-  { id: 'me', nm: '하윤 공주', need: 0, pitch: 1.15 },
-  { id: 'berry', en: 'Strawberry', pitch: 1.25, nm: '딸기 공주', need: 3, hair: '#7a3b2e', dress: '#ff4f7b', acc: '#ffd23f' },
-  { id: 'lemon', en: 'Lemon', pitch: 1.35, nm: '레몬 공주', need: 7, hair: '#e8b23a', dress: '#ffe066', acc: '#4cc9f0' },
-  { id: 'mint', en: 'Mint', pitch: 1.0, nm: '민트 공주', need: 14, hair: '#2b2b3a', dress: '#5fe0c0', acc: '#ff8fc8' },
-  { id: 'grape', en: 'Grape', pitch: 0.95, nm: '포도 공주', need: 25, hair: '#3b1f4a', dress: '#b28dff', acc: '#7cff6b' },
-  { id: 'cloud', en: 'Cloud', pitch: 1.2, nm: '구름 공주', need: 40, hair: '#ff9fb6', dress: '#cfeeff', acc: '#ffd23f' }
+  { id: 'me', nm: '하윤 공주', pitch: 1.15 },
+  { id: 'berry', en: 'Strawberry', pitch: 1.25, nm: '딸기 공주', hair: '#7a3b2e', dress: '#ff4f7b', acc: '#ffd23f' },
+  { id: 'lemon', en: 'Lemon', pitch: 1.35, nm: '레몬 공주', hair: '#e8b23a', dress: '#ffe066', acc: '#4cc9f0' },
+  { id: 'mint', en: 'Mint', pitch: 1.0, nm: '민트 공주', hair: '#2b2b3a', dress: '#5fe0c0', acc: '#ff8fc8' },
+  { id: 'grape', en: 'Grape', pitch: 0.95, nm: '포도 공주', hair: '#3b1f4a', dress: '#b28dff', acc: '#7cff6b' },
+  { id: 'cloud', en: 'Cloud', pitch: 1.2, nm: '구름 공주', hair: '#ff9fb6', dress: '#cfeeff', acc: '#ffd23f' }
 ];
 /* 하루 퀘스트 4단계: 듣기(카드) → 말하기(따라 하기) → 늘려 말하기(단어+1) → 생활에서 쓰기(문장) */
 const ST = [['cards', '단어 카드', '4분', '그림 보고 듣기'], ['word', '따라 말하기', '3분', '소리 내어 말하기'], ['ph', '두 단어로 말하기', '1분', '단어 + 1'], ['sent', '오늘의 문장', '하루 종일', '생활에서 3번 쓰기']];
@@ -41,8 +41,22 @@ const ITN = { cards: '단어 카드', song: '노래', word: '단어', ph: '단�
 const RE = [['good', '잘 따라함'], ['ok', '보통'], ['no', '관심 없음']];
 const LVT = ['견습 공주', '꼬마 공주', '노래하는 공주', '책 읽는 공주', '용감한 공주', '영어 공주', '별빛 공주', '왕국의 공주', '전설의 공주'];
 /* 다 끝나면 공주가 해 주는 칭찬 (3개를 골라 영어로 읽어 준다) */
+/* 공주는 언제나 이 인사로 시작한다 */
+const HELLO = 'Hello, Hayun!';
+const HI_EN = ["Let's learn new words!", 'Are you ready?', 'I missed you!', 'What a nice day!', "Let's have fun!", 'You look happy today!', "Let's play together!", 'I have new cards for you!'];
+/* 공주 레벨: 그 공주를 골라 도장을 받은 날 수. 레벨이 오를수록 배경 보석이 늘어난다 */
+const PLV = [0, 1, 3, 6, 10, 15, 21, 28, 36, 45];
+/* 카드 공부 방식: 날마다 돌아가며 바뀐다 */
+const MODES = { look: ['보고 듣기', '그림과 단어를 보고 소리를 들어요.'], pick: ['듣고 고르기', '소리를 듣고 맞는 그림을 골라요.'], peek: ['그림 보고 말하기', '그림만 보고 하윤이가 먼저 말해 봐요. 누르면 정답을 읽어 줘요.'] };
+const MODE_ORDER = ['look', 'pick', 'peek'];
 const PRAISE = [['Wow, you did it!', '와, 해냈어!'], ['Great job, Hayun!', '하윤아, 정말 잘했어!'], ['You are so smart!', '너 정말 똑똑하구나!'], ['I am so proud of you!', '네가 정말 자랑스러워!'], ['You are a super star!', '넌 최고의 스타야!'], ['Your English is wonderful!', '영어 정말 멋지다!'], ['High five, princess!', '하이파이브, 공주님!'], ['I love studying with you!', '너랑 공부해서 너무 좋아!']];
 
+const seed = str => [...String(str)].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) >>> 0, 7);
+const rot = (arr, key) => arr[seed(key) % arr.length];
+function shuffleBy(arr, key) {
+  let x = seed(key) || 1; const rnd = () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return (x >>> 0) / 4294967296; };
+  const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a;
+}
 function dayRow(w, k) { return C.weeks[w][2][k].split('|'); }
 function lesson(ds) {
   const i = diff(ds, C.start);
@@ -56,9 +70,10 @@ function lesson(ds) {
   /* 주말 단어: 그 주 평일 단어 중 겹치지 않게 3개씩 (토: 1·4·7번째, 일: 2·5·8번째) */
   const pool = []; for (let k = 0; k < 5; k++) pw(dayRow(w, k)[1]).forEach(x => { if (!pool.some(y => y[0].toLowerCase() === x[0].toLowerCase())) pool.push(x); });
   const pickW = st => { const out = [st, st + 3, st + 6].map(i => pool[i]).filter(Boolean); for (const x of pool) { if (out.length >= 3) break; if (!out.includes(x)) out.push(x); } return out; };
-  if (p === 5) return mk(a, { t: t + ' 복습', words: pickW(0), ph: pp(dayRow(w, 1)[2]), se: ["What's this?", '이건 뭐야?'], act: '이번 주 단어 카드를 집 안에 숨기고 찾으면 영어로 말해요. 밀린 날이 있으면 오늘 같이 해요.', L: a[5] ? '이번 주 글자 복습' : '' });
+  const sat = (C.sat || [])[w], sun = (C.sun || [])[w];
+  if (p === 5) return mk(a, { t: t + ' 복습', words: pickW(0), ph: pp(dayRow(w, 1)[2]), se: sat ? pp(sat[0]) : ["What's this?", '이건 뭐야?'], act: (sat ? sat[1] : '이번 주 단어 카드를 집 안에 숨기고 찾으면 영어로 말해요.') + ' 밀린 날이 있으면 오늘 같이 해요.', L: a[5] ? '이번 주 글자 복습' : '' });
   const d = dayRow(w, 3);
-  return mk(d, { t: '그림책 읽는 날', words: pickW(1), act: book + ' 를 두세 번 읽어 줘요. 바깥 나들이도 좋아요.', L: '' });
+  return mk(d, { t: '그림책 읽는 날', words: pickW(1), se: sun ? pp(sun[0]) : pp(d[3]), act: book + ' 를 두세 번 읽어 줘요. ' + (sun ? sun[1] : '바깥 나들이도 좋아요.'), L: '' });
 }
 const songOf = L => C.songs[L.song] || ['', ''];
 /* 단어·문장 그림: 정확히 맞는 단어가 없으면 문장 속 긴 단어부터 찾아 쓴다 */
@@ -73,7 +88,7 @@ function picOf(t) {
 const picTag = (t, cls) => { const e = picOf(t); return e ? '<span class="' + cls + '" aria-hidden="true">' + e + '</span>' : ''; };
 
 /* ---------- 상태 ---------- */
-const DEF = { schema: SCHEMA, c: 'pixel', dress: '#ff5d9e', hair: '#6b3b2a', start: FIRST, remind: '20:30', weekly: '19:00', rate: 0.8, rep: 3, gap: 1200, pick: {}, logs: {}, seenLv: 1, savedAt: '' };
+const DEF = { schema: SCHEMA, c: 'pixel', dress: '#ff5d9e', hair: '#6b3b2a', start: FIRST, remind: '20:30', weekly: '19:00', rate: 0.8, rep: 3, gap: 1200, pick: {}, logs: {}, weak: {}, seenLv: 1, savedAt: '' };
 function migrate(o) {
   if (!o || typeof o !== 'object') return Object.assign({}, DEF);
   const s = Object.assign({}, DEF, o);
@@ -85,6 +100,7 @@ function migrate(o) {
   if (![0.7, 0.8, 1].includes(Number(s.rate))) s.rate = 0.8;
   if (![1, 2, 3].includes(Number(s.rep))) s.rep = 3;
   if (!s.pick || typeof s.pick !== 'object') s.pick = {};
+  if (!s.weak || typeof s.weak !== 'object') s.weak = {};
   if (![700, 1200, 2000].includes(Number(s.gap))) s.gap = 1200;
   s.schema = SCHEMA;
   return s;
@@ -137,9 +153,12 @@ function homework() {
 function xp() { let x = 0; for (const [d, l] of Object.entries(S.logs)) { if (l.done) { x += 10; if (l.at > d) x += 5; } else x += 3; } return x; }
 const lvOf = x => 1 + Math.floor(x / 50);
 const stamps = () => Object.values(S.logs).filter(l => l.done).length;
-const unlocked = p => stamps() >= p.need;
-/* 그날 하윤이가 고른 공주 (고르지 않았으면 꾸민 하윤 공주) */
-const pickOf = ds => { const p = PR.find(x => x.id === (S.pick || {})[ds]); return p && unlocked(p) ? p : PR[0]; };
+/* 그날 하윤이가 고른 공주 (고르지 않았으면 꾸민 하윤 공주). 모든 공주를 처음부터 고를 수 있다 */
+const pickOf = ds => PR.find(x => x.id === (S.pick || {})[ds]) || PR[0];
+const usesOf = id => Object.entries(S.logs).filter(([d, l]) => l.done && ((S.pick || {})[d] || 'me') === id).length;
+const plvOf = n => { let l = 0; while (l < PLV.length && n >= PLV[l]) l++; return l; };
+const gemsOf = lv => Math.min(2 + (lv - 1) * 4, 38);
+const modeOf = ds => MODE_ORDER[Math.max(0, diff(ds, C.start)) % MODE_ORDER.length];
 const curMonth = () => { const t = today().slice(0, 7); const ms = C.months.map(m => m[0]); return ms.includes(t) ? t : (t < ms[0] ? ms[0] : ms[ms.length - 1]); };
 
 /* ---------- 그림 ---------- */
@@ -157,6 +176,13 @@ function stampSvg(c) {
   if (c === 'book') return '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#e23d6f"/><circle cx="20" cy="20" r="14" fill="none" stroke="#ff8fb4" stroke-width="1.5" stroke-dasharray="2 2"/><path d="M20 29s-9-5.5-9-11a5 5 0 019-3 5 5 0 019 3c0 5.5-9 11-9 11z" fill="#fff"/></svg>';
   if (c === 'sky') return '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#2f7cff"/><path d="M6 24a14 14 0 0128 0" fill="none" stroke="#ff6aa8" stroke-width="3"/><path d="M10 24a10 10 0 0120 0" fill="none" stroke="#ffd23f" stroke-width="3"/><path d="M20 7l3 6.2 6.8 1-4.9 4.8 1.2 6.8L20 22.6l-6.1 3.2 1.2-6.8-4.9-4.8 6.8-1z" fill="#fff"/></svg>';
   return '<svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#0d1030" d="M0 2h1v1h1v1h1V3h1V1h1v1h2V1h1v2h1v1h1V3h1V2h1v8H0z"/><path fill="#ffd23f" d="M1 4h1v1h2V3h1v1h2V3h1v2h2V4h1v5H1z"/><path fill="#ff5d9e" d="M5 6h2v2H5z"/></svg>';
+}
+const GEM = '<svg viewBox="0 0 10 10"><path d="M3 1h4l3 3-5 5-5-5z" fill="currentColor" stroke="rgba(40,20,60,.35)" stroke-width=".5"/><path d="M3 1l2 3 2-3M0 4h10M5 4v5" stroke="#fff" stroke-opacity=".65" stroke-width=".5" fill="none"/></svg>';
+function gemLayer(p, n) {
+  const cols = p.id === 'me' ? [S.dress, '#ffd23f', '#9be7ff', '#b28dff'] : [p.dress, p.acc, '#9be7ff', '#ff8fc8'];
+  let h = '';
+  for (let i = 0; i < n; i++) { const x = (i * 37 + 11) % 94 + 2, y = (i * 53 + 7) % 86 + 4, z = 10 + (i * 7) % 10; h += '<i style="left:' + x + '%;top:' + y + '%;width:' + z + 'px;height:' + z + 'px;color:' + cols[i % cols.length] + ';animation-delay:' + (i % 7) * .45 + 's">' + GEM + '</i>'; }
+  return '<div class="gems" aria-hidden="true">' + h + '</div>';
 }
 const SPK = '<svg class="spk" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zm12.5 3a4.5 4.5 0 00-2.5-4v8a4.5 4.5 0 002.5-4z"/></svg>';
 
@@ -212,8 +238,9 @@ function stepBody(k, L, R, ds, sp) {
   const rep = Math.max(1, S.rep || 3);
   if (k === 'cards') {
     const n = deckFor(ds).length;
-    return '<p class="qd">그림을 보고 소리를 들어요. 아는 카드는 "알았어!", 헷갈리면 "다시 볼래".</p><div class="thumbs">' + L.words.map(w => '<span>' + picTag(w[0], 'th-em') + esc(w[0]) + '</span>').join('') + '</div>' +
-      '<button type="button" class="btn" id="deckStart">카드 시작 · ' + n + '장</button><p class="qn">오늘 단어 4장 + 지난 단어 복습. 끝까지 하면 자동으로 완료돼요.</p>';
+    const md = MODES[modeOf(ds)];
+    return '<p class="qd"><b>오늘은 「' + md[0] + '」</b> ' + md[1] + '</p><div class="thumbs">' + L.words.map(w => '<span>' + picTag(w[0], 'th-em') + esc(w[0]) + '</span>').join('') + '</div>' +
+      '<button type="button" class="btn" id="deckStart">카드 시작 · ' + n + '장</button><p class="qn">오늘 단어 4장 + 지난 단어 복습. 복습 카드는 날마다 바뀌고, 헷갈렸던 카드가 먼저 나와요.</p>';
   }
   if (k === 'word') {
     return '<p class="qd">카드를 누르면 ' + rep + '번 읽어 줘요. 들은 뒤 하윤이가 따라 말하면 다음 카드로.</p>' +
@@ -240,17 +267,20 @@ function vToday() {
   const doneN = ST.filter(x => its.includes(x[0])).length, all = doneN === ST.length;
   const cur = ST.findIndex(x => !its.includes(x[0]));
   const open = openStep !== null ? openStep : cur;
-  const talk = st === 'done' || all ? '오늘 퀘스트 끝! 도장 받았어. 정말 멋졌어!'
+  const k = ds + pk.id, me = pk.id === 'me' ? '' : '나는 ' + pk.nm + '야. ';
+  const talk = st === 'done' || all ? rot(['오늘 퀘스트 끝! 도장 받았어. 정말 멋졌어!', '다 했다! 오늘도 최고였어.', '도장 쾅! 내일 또 만나자!'], k)
     : future ? '아직 안 온 날이야. 미리 구경만 하자!'
     : st === 'miss' ? '이 날 건 아직 남아 있어. 지금 해도 도장 받을 수 있어!'
-    : (pk.id === 'me' ? '하윤 공주, ' : '하윤아, 나는 ' + pk.nm + '야. ') + (doneN === 0 ? '오늘은 「' + L.t + '」! 카드부터 같이 보자.' : '잘하고 있어! ' + ST[cur][1] + ' 할 차례야.');
-  const picker = future ? '' : '<div class="pick"><div class="prow">' + PR.map(p => { const ok = unlocked(p); return '<button type="button" class="pp' + (p.id === pk.id ? ' on' : '') + (ok ? '' : ' lock') + '" data-pick="' + p.id + '" aria-label="' + p.nm + (ok ? '' : ' 잠김') + '">' + sprite(p, 30) + '<span>' + (ok ? p.nm.replace(' 공주', '') : '도장 ' + p.need) + '</span></button>'; }).join('') + '</div></div>';
-  const hero = '<section class="box hero"><div class="hop">' + sprite(pk, 64, all) + '</div><div><div class="who">' + esc(pk.nm) + '</div><div class="talk">' + esc(talk) + '</div></div>' + picker + '</section>';
+    : doneN === 0 ? me + rot(['오늘은 「' + L.t + '」! 카드부터 같이 보자.', '오늘 주제는 「' + L.t + '」야. 새 카드가 기다리고 있어!', '「' + L.t + '」 하는 날! 준비됐어?', '반가워! 오늘은 「' + L.t + '」 놀이를 해 보자.', '오늘은 「' + MODES[modeOf(ds)][0] + '」로 카드를 볼 거야. 재밌겠다!'], k)
+    : rot(['잘하고 있어! ' + ST[cur][1] + ' 할 차례야.', '벌써 ' + doneN + '개 했네! 다음은 ' + ST[cur][1] + '.', '좋아, 이제 ' + ST[cur][1] + '!'], k + doneN);
+  const pu = usesOf(pk.id), plv = plvOf(pu), nxt = PLV[plv];
+  const picker = future ? '' : '<div class="pick"><div class="prow">' + PR.map(p => '<button type="button" class="pp' + (p.id === pk.id ? ' on' : '') + '" data-pick="' + p.id + '" aria-label="' + p.nm + '">' + sprite(p, 30) + '<span>' + p.nm.replace(' 공주', '') + '</span><em>Lv.' + plvOf(usesOf(p.id)) + '</em></button>').join('') + '</div></div>';
+  const hero = '<section class="box hero">' + gemLayer(pk, gemsOf(plv)) + '<button type="button" class="hop hi-btn" id="hiBtn" aria-label="공주 인사 듣기">' + sprite(pk, 64, all) + '</button><div><div class="who">' + esc(pk.nm) + ' <span class="plv">Lv.' + plv + '</span></div><div class="talk"><b class="hi">Hello, Hayun!</b> ' + esc(talk) + '</div><div class="pnext">' + (nxt ? '다음 레벨까지 도장 ' + (nxt - pu) + '개 · 보석 ' + gemsOf(plv) + '개' : '최고 레벨! 보석 ' + gemsOf(plv) + '개') + '</div></div>' + picker + '</section>';
   const tg = st === 'done' ? '<span class="tg done">도장 완료</span>' : st === 'miss' ? '<span class="tg miss">안 한 날</span>' : ds === t ? '<span class="tg">오늘</span>' : future ? '<span class="tg">예정</span>' : '';
   const pips = '<div class="pips">' + ST.map((x, i) => '<span class="' + (its.includes(x[0]) ? 'on' : i === cur ? 'cur' : '') + '">' + (its.includes(x[0]) ? '♛' : i + 1) + '</span>').join('<i></i>') + '</div>';
   const steps = ST.map((x, i) => {
     const on = its.includes(x[0]), isOpen = !future && i === open;
-    return '<div class="qs' + (on ? ' done' : '') + (isOpen ? ' open' : '') + (i === cur ? ' cur' : '') + '"><button type="button" class="qh" data-open="' + i + '"><span class="qn1">' + (on ? '✓' : i + 1) + '</span><span class="qt"><b>' + x[1] + '</b><small>' + x[3] + ' · ' + x[2] + '</small></span><span class="qa">' + (isOpen ? '▲' : '▼') + '</span></button>' +
+    return '<div class="qs' + (on ? ' done' : '') + (isOpen ? ' open' : '') + (i === cur ? ' cur' : '') + '"><button type="button" class="qh" data-open="' + i + '"><span class="qn1">' + (on ? '✓' : i + 1) + '</span><span class="qt"><b>' + x[1] + '</b><small>' + (x[0] === 'cards' ? MODES[modeOf(ds)][0] : x[3]) + ' · ' + x[2] + '</small></span><span class="qa">' + (isOpen ? '▲' : '▼') + '</span></button>' +
       (isOpen ? '<div class="qb">' + stepBody(x[0], L, R, ds, sp) + (on && x[0] !== 'cards' ? '<button type="button" class="linkbtn" data-step="' + x[0] + '" data-off="1">완료 취소</button>' : '') + '</div>' : '') + '</div>';
   }).join('');
   const nos = sp ? '' : '<div class="nos">이 화면에서는 소리가 안 나와요. 단어를 누르면 구글 번역이 열리고, 거기서 스피커를 누르면 들을 수 있어요.</div>';
@@ -270,12 +300,12 @@ function vToday() {
 /* ---------- 다 끝났을 때: 공주가 나타나 영어로 칭찬 3마디 ---------- */
 let celeTok = 0;
 async function celebrate(ds, leveled) {
-  const pk = pickOf(ds), lines = PRAISE.slice().sort(() => Math.random() - .5).slice(0, 3);
-  const lv = lvOf(xp());
-  $('#celeBody').innerHTML = '<div class="conf">' + Array.from({ length: 28 }, (_, i) => '<i style="left:' + (i * 37 % 100) + '%;background:' + ['#ffd23f', '#ff5d9e', '#7cff6b', '#9be7ff', '#b28dff'][i % 5] + ';animation-delay:' + (i % 7) * .08 + 's"></i>').join('') + '</div>' +
+  const pk = pickOf(ds), lines = [[HELLO, '안녕, 하윤아!'], ...PRAISE.slice().sort(() => Math.random() - .5).slice(0, 3)];
+  const lv = plvOf(usesOf(pk.id));
+  $('#celeBody').innerHTML = gemLayer(pk, gemsOf(lv)) + '<div class="conf">' + Array.from({ length: 28 }, (_, i) => '<i style="left:' + (i * 37 % 100) + '%;background:' + ['#ffd23f', '#ff5d9e', '#7cff6b', '#9be7ff', '#b28dff'][i % 5] + ';animation-delay:' + (i % 7) * .08 + 's"></i>').join('') + '</div>' +
     '<div class="ce-pr hop">' + sprite(pk, 80, true) + '</div><div class="ce-nm">' + esc(pk.nm) + '</div>' +
     '<ol class="ce-lines">' + lines.map((l, i) => '<li data-i="' + i + '"><b>' + esc(l[0]) + '</b><small>' + esc(l[1]) + '</small></li>').join('') + '</ol>' +
-    '<div class="ce-st"><span class="ce-stamp">' + stampSvg() + '</span><span>도장 쾅! +' + (today() > ds ? 15 : 10) + ' XP' + (leveled ? '<br><b>LEVEL UP! LV.' + lv + ' 「' + LVT[Math.min(lv - 1, LVT.length - 1)] + '」</b>' : '') + '</span></div>' +
+    '<div class="ce-st"><span class="ce-stamp">' + stampSvg() + '</span><span>도장 쾅! +' + (today() > ds ? 15 : 10) + ' XP' + (leveled ? '<br><b>' + esc(pk.nm) + ' LEVEL UP! Lv.' + lv + '</b><br>보석이 ' + gemsOf(lv) + '개로 늘었어요' : '') + '</span></div>' +
     '<div class="row2"><button type="button" class="btn sub" id="ceStamp">도장판 보기</button><button type="button" class="btn" id="ceClose">고마워!</button></div>';
   try { $('#cele').showModal(); } catch (e) {}
   const my = ++celeTok; PF.stop();
@@ -285,35 +315,72 @@ async function celebrate(ds, leveled) {
     if (PF.canSpeak()) await PF.speak([lines[i][0]], S.rate || 0.8, pk.pitch || 1); else await sleep(1200);
     await sleep(500);
   }
+  if (leveled && my === celeTok && PF.canSpeak()) await PF.speak(['Level up! Look at my jewels!'], S.rate || 0.8, pk.pitch || 1);
 }
 
 /* ---------- 단어 카드 공부 ---------- */
-/* 오늘 단어 3개 + 단어+1 + 지난 평일 단어로 최대 12장 */
-function deckFor(ds) {
+/* 복습 후보: 지난 4주 평일 단어를 날짜마다 다른 순서로 */
+function reviewPool(ds) {
+  const pool = [];
+  for (let i = 1; i <= 28; i++) {
+    const d = addD(ds, -i); if (d < C.start) break;
+    const P = lesson(d); if (P && P.p < 5) P.words.forEach(w => { if (!pool.some(x => x[0].toLowerCase() === w[0].toLowerCase())) pool.push(w); });
+  }
+  return shuffleBy(pool, 'rv' + ds);
+}
+/* 오늘 단어 3개 + 단어+1 + 복습 7장. 헷갈렸던 카드 먼저, 어제 본 복습 카드는 뒤로 */
+function deckFor(ds, depth = 0) {
   const out = [], seen = new Set();
-  const add = (w, nw) => { const k = w[0].toLowerCase(); if (seen.has(k) || out.length >= 12) return; seen.add(k); out.push({ en: w[0], ko: w[1], nw }); };
+  const add = (w, nw) => { const k = w[0].toLowerCase(); if (seen.has(k)) return false; seen.add(k); out.push({ en: w[0], ko: w[1], nw }); return true; };
   const L = lesson(ds); if (!L) return out;
   L.words.forEach(w => add(w, true)); add(L.ph, true);
-  for (let i = 1; i <= 21 && out.length < 12; i++) {
-    const d = addD(ds, -i); if (d < C.start) break;
-    const P = lesson(d); if (P && P.p < 5) P.words.forEach(w => add(w, false));
-  }
+  const weak = S.weak || {}, lc = w => w[0].toLowerCase();
+  const yest = new Set(depth < 3 ? deckFor(addD(ds, -1), depth + 1).filter(c => !c.nw).map(c => c.en.toLowerCase()) : []);
+  const pool = reviewPool(ds);
+  const order = [...pool.filter(w => weak[lc(w)]), ...pool.filter(w => !weak[lc(w)] && !yest.has(lc(w))), ...pool.filter(w => !weak[lc(w)] && yest.has(lc(w)))];
+  let r = 0; for (const w of order) { if (r >= 7) break; if (add(w, false)) r++; }
   return out;
 }
 let deck = null;
 function deckHtml() {
   const pk = pickOf(deck.ds);
   if (deck.i >= deck.cards.length) return '<div class="dk-end"><div class="hop">' + sprite(pk, 96, true) + '</div><p class="big">카드 ' + deck.total + '장 끝!</p><p class="note">' + esc(pk.nm) + '가 "' + (deck.again ? '다시 본 카드까지 다 했네! 최고야!' : '한 번에 다 알았네! 대단해!') + '" 하고 칭찬해요.</p><button type="button" class="btn" id="deckDone">진행 체크하고 닫기</button></div>';
-  const c = deck.cards[deck.i];
-  return '<div class="dk-top"><div class="dk-who">' + sprite(pk, 36) + '<span>' + esc(pk.nm) + '</span></div><span class="dk-n">' + (deck.i + 1) + ' / ' + deck.cards.length + '</span></div>' +
-    '<div class="prog"><div class="b"><i style="width:' + (deck.i / deck.cards.length * 100) + '%"></i></div></div>' +
-    '<button type="button" class="fc" id="fc" aria-label="' + esc(c.en) + ' 듣기">' + (c.nw ? '<span class="tag-new">오늘 단어</span>' : '<span class="tag-old">복습</span>') + picTag(c.en, 'fc-em') + '<span class="fc-en">' + esc(c.en) + '</span>' + (deck.flip ? '<span class="fc-ko">' + esc(c.ko) + '</span>' : '<span class="fc-tip">눌러서 듣기</span>') + '</button>' +
-    '<button type="button" class="btn sub" id="fcFlip" style="margin:10px 0">' + (deck.flip ? '뜻 숨기기' : '뜻 보기') + '</button>' +
-    '<div class="row2" style="margin-top:0"><button type="button" class="btn sub" id="fcAgain">다시 볼래</button><button type="button" class="btn" id="fcOk">알았어!</button></div>';
+  const c = deck.cards[deck.i], m = cardMode(c);
+  const top = '<div class="dk-top"><div class="dk-who">' + sprite(pk, 36) + '<span>' + esc(pk.nm) + '</span></div><span class="dk-md">' + MODES[deck.mode][0] + '</span><span class="dk-n">' + (deck.i + 1) + ' / ' + deck.cards.length + '</span></div>' +
+    '<div class="prog"><div class="b"><i style="width:' + (deck.i / deck.cards.length * 100) + '%"></i></div></div>';
+  const tag = c.nw ? '<span class="tag-new">오늘 단어</span>' : '<span class="tag-old">복습</span>';
+  const okRow = '<div class="row2" style="margin-top:12px"><button type="button" class="btn sub" id="fcAgain">다시 볼래</button><button type="button" class="btn" id="fcOk">알았어!</button></div>';
+  if (m === 'pick') {
+    if (!deck.opts) { const others = shuffleBy(deck.cards.filter(x => x !== c && picOf(x.en) && picOf(x.en) !== picOf(c.en) && x.en !== c.en), deck.ds + deck.i).filter((x, i, a) => a.findIndex(y => picOf(y.en) === picOf(x.en)) === i).slice(0, 2); deck.opts = shuffleBy([c, ...others], deck.ds + 'o' + deck.i); deck.bad = []; }
+    return top + '<button type="button" class="fc pk-q" id="fc" aria-label="다시 듣기">' + tag + (deck.solved ? picTag(c.en, 'fc-em') + '<span class="fc-en">' + esc(c.en) + '</span><span class="fc-ko">' + esc(c.ko) + '</span>' : '<span class="pk-ear">' + SPK + '</span><span class="fc-tip">잘 듣고 맞는 그림을 골라 봐!<br>(누르면 다시 들려줘요)</span>') + '</button>' +
+      (deck.solved ? '<button type="button" class="btn" id="fcOk" style="margin-top:12px">다음 카드 ▶</button>' :
+        '<div class="ans3">' + deck.opts.map((o, i) => '<button type="button" class="ans' + (deck.bad.includes(i) ? ' no' : '') + '" data-ans="' + i + '"' + (deck.bad.includes(i) ? ' disabled' : '') + '>' + picTag(o.en, 'op-em') + '</button>').join('') + '</div>');
+  }
+  if (m === 'peek') {
+    return top + '<button type="button" class="fc" id="fc" aria-label="정답 듣기">' + tag + picTag(c.en, 'fc-em') + (deck.shown ? '<span class="fc-en">' + esc(c.en) + '</span><span class="fc-ko">' + esc(c.ko) + '</span>' : '<span class="fc-q">이건 뭘까? 말해 봐!</span><span class="fc-tip">말한 다음 누르면 정답을 읽어 줘요</span>') + '</button>' +
+      (deck.shown ? okRow : '<button type="button" class="btn" id="fc2" style="margin-top:12px">정답 듣기</button>');
+  }
+  return top + '<button type="button" class="fc" id="fc" aria-label="' + esc(c.en) + ' 듣기">' + tag + picTag(c.en, 'fc-em') + '<span class="fc-en">' + esc(c.en) + '</span>' + (deck.flip ? '<span class="fc-ko">' + esc(c.ko) + '</span>' : '<span class="fc-tip">눌러서 듣기</span>') + '</button>' +
+    '<button type="button" class="btn sub" id="fcFlip" style="margin:10px 0">' + (deck.flip ? '뜻 숨기기' : '뜻 보기') + '</button>' + okRow.replace('margin-top:12px', 'margin-top:0');
 }
+/* 그림이 없거나 고를 그림이 모자라면 보고 듣기로 */
+function cardMode(c) {
+  if (deck.mode === 'look' || !picOf(c.en)) return 'look';
+  if (deck.mode === 'pick' && new Set(deck.cards.map(x => picOf(x.en)).filter(Boolean)).size < 3) return 'look';
+  return deck.mode;
+}
+function deckSay() { if (!deck || deck.i >= deck.cards.length || !PF.canSpeak()) return; const c = deck.cards[deck.i]; if (cardMode(c) === 'peek' && !deck.shown) return; speak(cardMode(c) === 'pick' && !deck.solved ? c.en : repeat(c.en)); }
 function deckShow(sayIt) {
   $('#deckBody').innerHTML = deckHtml();
-  if (sayIt && deck.i < deck.cards.length && PF.canSpeak()) speak(deck.cards[deck.i].en);
+  if (sayIt) deckSay();
+}
+function deckNext(again) {
+  const c = deck.cards[deck.i], k = c.en.toLowerCase();
+  S.weak = S.weak || {};
+  if (again || deck.miss.has(k)) { S.weak[k] = deck.ds; deck.miss.add(k); } else if (!c.nw) delete S.weak[k];
+  if (again) { deck.cards.push(c); deck.again = true; }
+  deck.i++; deck.flip = false; deck.shown = false; deck.solved = false; deck.opts = null; deck.bad = [];
+  deckShow(true);
 }
 function setStep(ds, k, on) {
   const l = S.logs[ds] || newLog(), was = !!l.done;
@@ -324,7 +391,7 @@ function setStep(ds, k, on) {
   if (!l.items.length && !l.said && !l.memo && !l.react) delete S.logs[ds];
   sel = ds; const y = scrollY;
   openStep = null;
-  if (l.done && !was) { fresh = ds; const lv = lvOf(xp()), leveled = lv > (S.seenLv || 1); if (leveled) S.seenLv = lv; render(); scrollTo(0, y); celebrate(ds, leveled); }
+  if (l.done && !was) { fresh = ds; S.seenLv = Math.max(S.seenLv || 1, lvOf(xp())); const u = usesOf(pickOf(ds).id), leveled = u > 0 && PLV.includes(u); render(); scrollTo(0, y); celebrate(ds, leveled); }
   else { render(); scrollTo(0, y); }
   save();
 }
@@ -353,10 +420,9 @@ function vStamp() {
     const ds = m + '-' + pad(d), s = status(ds), l = S.logs[ds];
     g += '<button type="button" class="cell' + (s === 'done' ? ' has' : '') + (s === 'miss' ? ' miss' : '') + (ds === t ? ' today' : '') + (ds === fresh ? ' new' : '') + '" data-go="' + ds + '" aria-label="' + d + '일' + (s === 'done' ? ' 도장' : '') + '">' + (s === 'done' ? stampSvg() + '<span class="n">' + d + '</span>' + (l.at > ds ? '<span class="late">늦게</span>' : '') : d) + '</button>';
   }
-  const nx = PR.find(p => p.need > total);
-  return monTabs(m) + '<p class="big">' + esc(info[1]) + ' 도장 <b>' + got + '</b>개</p><p class="note" style="margin:0 0 12px">진행 체크 6개를 다 한 날만 도장이 찍혀요. 빨간 칸은 아직 안 한 날이에요.</p>' +
+  return monTabs(m) + '<p class="big">' + esc(info[1]) + ' 도장 <b>' + got + '</b>개</p><p class="note" style="margin:0 0 12px">진행 체크 4개를 다 한 날만 도장이 찍혀요. 빨간 칸은 아직 안 한 날이에요.</p>' +
     '<section class="box"><div class="board">' + [...WD].map(w => '<span class="wd">' + w + '</span>').join('') + g + '</div></section>' +
-    '<section class="box"><h3 style="margin:0 0 4px;font-size:18px">공주 친구 모으기</h3><p class="note" style="margin:0 0 12px">' + (nx ? '도장 ' + (nx.need - total) + '개 더 모으면 ' + nx.nm + '가 놀러 와요' : '공주 친구를 다 만났어요!') + '</p><div class="fr">' + PR.map(p => '<div class="fp' + (total >= p.need ? '' : ' lock') + '">' + sprite(p, 48) + '<div class="nm">' + (total >= p.need ? esc(p.nm) : '???') + '</div><div class="q">' + (p.need ? '도장 ' + p.need + '개' : '주인공') + '</div></div>').join('') + '</div></section>';
+    '<section class="box"><h3 style="margin:0 0 4px;font-size:18px">공주 친구 레벨</h3><p class="note" style="margin:0 0 12px">그날 고른 공주랑 도장을 받으면 그 공주가 자라요. 레벨이 오를수록 보석이 늘어나요. (전체 도장 ' + total + '개)</p><div class="fr">' + PR.map(p => { const u = usesOf(p.id), lv = plvOf(u); return '<div class="fp">' + gemLayer(p, Math.min(gemsOf(lv), 14)) + sprite(p, 48) + '<div class="nm">' + esc(p.nm) + '</div><div class="q">Lv.' + lv + ' · 함께 ' + u + '일</div><div class="gq">' + GEM + ' ' + gemsOf(lv) + '</div></div>'; }).join('') + '</div></section>';
 }
 
 /* ---------- 기록 ---------- */
@@ -385,7 +451,7 @@ function vSet() {
     sec('알림', PF.native ? '앱 알림' : '화면 알림', '<form class="box" id="setf"><label class="fl" for="rt">매일 알림 (그날 도장이 없을 때)</label><input type="time" id="rt" value="' + esc(S.remind) + '"><label class="fl" for="wt">일요일 마감 알림 (안 한 날이 있을 때)</label><input type="time" id="wt" value="' + esc(S.weekly) + '"><button class="btn" type="submit">알림 저장</button>' +
       '<p class="note">' + (PF.native ? '도장을 받은 날은 그날 알림이 자동으로 빠져요.' : '웹 버전은 열려 있을 때만 화면 알림이 떠요. 닫혀 있을 때도 알림을 받으려면 아래 캘린더 알림을 추가하세요.') + '</p>' +
       (PF.native ? '' : '<div class="tips" style="margin-top:6px"><b>아이폰 캘린더 알림</b><p style="margin:4px 0 8px">눌러서 캘린더에 추가하면 매일 정한 시각과 일요일 19:00에 알림이 와요. 도장을 받은 날도 알림은 오니 그날은 넘기시면 돼요.</p><div class="seg3" style="grid-template-columns:repeat(5,minmax(0,1fr))">' + ['19:30', '20:00', '20:30', '21:00', '21:30'].map(t => '<a class="ics" target="_blank" rel="noopener" href="' + ICS + 'daily-' + t.replace(':', '') + '.ics" style="display:grid;place-items:center;min-height:44px;font-weight:700;font-size:14px;text-decoration:none;color:var(--ink);border-left:2px solid var(--line)">' + t + '</a>').join('') + '</div></div>') +
-      '<details><summary>알림 규칙</summary><ol class="rules"><li>진행 체크 6개를 다 하면 그날 도장이 찍혀요.</li><li>지난 날짜에 도장이 없으면 그 주에 할 일로 남아요.</li><li>지난주에 못 한 날은 이번 주까지 남고, 그 전 날은 목록에서 빠져요.</li><li>매일 ' + esc(S.remind) + ': 그날 도장이 없으면 알림.</li><li>일요일 ' + esc(S.weekly) + ': 안 한 날이 남아 있으면 알림.</li><li>월요일 아침 8시: 지난주에 못 한 날 안내.</li></ol></details></form>') +
+      '<details><summary>알림 규칙</summary><ol class="rules"><li>진행 체크 4개를 다 하면 그날 도장이 찍혀요.</li><li>지난 날짜에 도장이 없으면 그 주에 할 일로 남아요.</li><li>지난주에 못 한 날은 이번 주까지 남고, 그 전 날은 목록에서 빠져요.</li><li>매일 ' + esc(S.remind) + ': 그날 도장이 없으면 알림.</li><li>일요일 ' + esc(S.weekly) + ': 안 한 날이 남아 있으면 알림.</li><li>월요일 아침 8시: 지난주에 못 한 날 안내.</li></ol></details></form>') +
     sec('백업', '', '<section class="box"><p class="note" style="margin:0 0 8px">폰을 바꾸거나 앱을 다시 깔 때 쓰세요. 복사한 내용을 메모장 등에 저장해 두면 돼요.</p><div class="row2" style="margin-top:0"><button type="button" class="btn sub" id="cp">백업 복사</button><button type="button" class="btn sub" id="imp">붙여 넣어 복원</button></div><textarea class="bk" id="bk" placeholder="여기에 백업 내용을 붙여 넣고 복원을 누르세요" style="margin-top:10px"></textarea><button type="button" class="btn sub" id="rs">기록 전부 지우기</button></section>') +
     '<p class="ver">앱 ' + APP_VERSION + ' · 콘텐츠 ' + esc(C.version) + ' · ' + esc(C.months[0][1]) + '~' + esc(C.months[C.months.length - 1][1]) + '</p>';
 }
@@ -474,9 +540,8 @@ function onClick(e) {
   const pkb = e.target.closest('[data-pick]');
   if (pkb) {
     const p = PR.find(x => x.id === pkb.dataset.pick);
-    if (!unlocked(p)) { toast('도장 ' + p.need + '개를 모으면 ' + p.nm + '랑 공부할 수 있어요'); return; }
     const ds = sel || today(); S.pick = S.pick || {}; S.pick[ds] = p.id; const y = scrollY; render(); scrollTo(0, y); save();
-    speak(p.id === 'me' ? "Hello! Let's study together!" : 'Hi! I am Princess ' + p.en + '!'); return;
+    speak([HELLO, p.id === 'me' ? "Let's study together!" : "I'm Princess " + p.en + '!']); return;
   }
   const qo = e.target.closest('[data-open]');
   if (qo) { const i = +qo.dataset.open, its = ((S.logs[sel || today()] || {}).items || []), cur = ST.findIndex(x => !its.includes(x[0])); const shown = openStep !== null ? openStep : cur; openStep = shown === i ? -1 : i; const y = scrollY; render(); scrollTo(0, y); return; }
@@ -485,18 +550,38 @@ function onClick(e) {
     const ds = sel || today(); if (ds > today()) return;
     setStep(ds, stp.dataset.step, !stp.dataset.off); return;
   }
+  const an = e.target.closest('[data-ans]');
+  if (an && deck) {
+    const i = +an.dataset.ans, c = deck.cards[deck.i];
+    if (deck.opts[i] === c) { deck.solved = true; deckShow(false); speak(['Yes! ' + c.en + '!']); }
+    else { deck.bad.push(i); deck.miss.add(c.en.toLowerCase()); deckShow(false); speak(['Try again!', c.en]); }
+    return;
+  }
   const idEl = e.target.closest('button[id], a[id]'); const id = idEl ? idEl.id : '';
+  if (id === 'hiBtn') { const ds = sel || today(), p = pickOf(ds); speak([HELLO, rot(HI_EN, ds + p.id)]); return; }
   if (id === 'useOne') { const ds = sel || today(); if (ds > today()) return; const l = S.logs[ds] || newLog(); l.uses = Math.min(3, (+l.uses || 0) + 1); S.logs[ds] = l; if (l.uses >= 3) { setStep(ds, 'sent', true); return; } const y = scrollY; render(); scrollTo(0, y); save(); toast('좋아요! ' + l.uses + '번 썼어요'); return; }
   if (id === 'celeAgain') { celebrate(sel || today(), false); return; }
   if (id === 'ceClose') { celeTok++; PF.stop(); $('#cele').close(); return; }
   if (id === 'ceStamp') { celeTok++; PF.stop(); $('#cele').close(); location.hash = 'stamp'; return; }
-  if (id === 'deckStart') { const ds = sel || today(); const cards = deckFor(ds); deck = { ds, cards, i: 0, flip: false, total: cards.length, again: false }; deckShow(true); try { $('#deck').showModal(); } catch (x) {} return; }
-  if (id === 'fc') { if (deck) speak(repeat(deck.cards[deck.i].en)); return; }
+  if (id === 'deckStart') {
+    const ds = sel || today(); const cards = deckFor(ds);
+    deck = { ds, cards, i: 0, flip: false, total: cards.length, again: false, mode: modeOf(ds), miss: new Set(), opts: null, bad: [] };
+    deckShow(false); try { $('#deck').showModal(); } catch (x) {}
+    const pr = speak([HELLO, rot(["Let's go!", 'Ready? Go!', "Let's look at the cards!"], ds)]), my = tok;
+    pr.then(() => { if (tok === my && deck && deck.i === 0) deckSay(); });
+    return;
+  }
+  if (id === 'fc' || id === 'fc2') {
+    if (!deck || deck.i >= deck.cards.length) return;
+    const c = deck.cards[deck.i];
+    if (cardMode(c) === 'peek' && !deck.shown) { deck.shown = true; deckShow(false); }
+    speak(cardMode(c) === 'pick' && !deck.solved ? c.en : repeat(c.en)); return;
+  }
   if (id === 'fcFlip') { deck.flip = !deck.flip; deckShow(false); return; }
-  if (id === 'fcOk') { deck.i++; deck.flip = false; deckShow(true); return; }
-  if (id === 'fcAgain') { deck.cards.push(deck.cards[deck.i]); deck.i++; deck.flip = false; deck.again = true; deckShow(true); return; }
+  if (id === 'fcOk') { deckNext(false); return; }
+  if (id === 'fcAgain') { deckNext(true); return; }
   if (id === 'deckDone') { $('#deck').close(); const ds = deck.ds; deck = null; setStep(ds, 'cards', true); return; }
-  if (id === 'deckClose') { $('#deck').close(); deck = null; return; }
+  if (id === 'deckClose') { $('#deck').close(); deck = null; save(); return; }
   if (id === 'optBtn') { $('#optBody').innerHTML = optHtml(); try { $('#optd').showModal(); } catch (x) {} return; }
   if (id === 'optClose') { $('#optd').close(); return; }
   if (id === 'optTest') { const L = lesson(sel || today()); speak(repeat(L ? L.words[0][0] : 'apple'), null); return; }
