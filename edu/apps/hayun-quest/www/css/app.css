@@ -300,3 +300,72 @@ body[data-c=book] .fc,body[data-c=sky] .fc{border-radius:24px}
 .em2{flex:none;font-size:30px;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 .fc-em{font-size:clamp(72px,24vw,104px);line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 .fc{min-height:280px}
+/* v1.5 오늘 화면 재구성: 퀘스트 4단계 아코디언 + 완료 칭찬 */
+.hero .pick{margin-top:2px}
+.pp{min-height:56px}
+.quest .lh{margin-bottom:8px}
+.pips{display:flex;align-items:center;margin:2px 0 14px}
+.pips span{flex:none;width:34px;height:34px;display:grid;place-items:center;border:2px solid var(--line);border-radius:50%;font-weight:900;font-size:14px;color:var(--dim);background:var(--panel)}
+.pips span.cur{border-color:var(--hot);color:var(--hot)}
+.pips span.on{background:var(--hi);border-color:var(--hi);color:#fff;font-size:16px}
+.pips i{flex:1;height:3px;background:var(--line);margin:0 4px}
+.qs{border:2px solid var(--line);border-radius:calc(var(--r)/2 + 10px);margin-bottom:10px;background:var(--panel);overflow:hidden}
+body[data-c=pixel] .qs{border-color:rgba(43,45,110,.25)}
+.qs.cur{border-color:var(--hot)}
+.qs.done{background:var(--soft)}
+.qh{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;background:none;text-align:left;cursor:pointer;color:var(--ink)}
+.qn1{flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:var(--r);background:var(--soft);font-weight:900}
+body[data-c=book] .qn1,body[data-c=sky] .qn1{border-radius:50%}
+.qs.cur .qn1{background:var(--btn);color:var(--btnInk)}
+.qs.done .qn1{background:var(--ok);color:#fff}
+.qt{flex:1;display:flex;flex-direction:column}
+.qt b{font-size:17px;font-weight:900}
+.qt small{font-size:13px;color:var(--dim)}
+.qs.done .qt b{color:var(--dim)}
+.qa{flex:none;color:var(--dim);font-size:12px}
+.qb{padding:2px 14px 16px}
+.qd{margin:0 0 12px;font-size:15px;color:var(--ink)}
+.qn{margin:8px 0 0;font-size:13px;color:var(--dim)}
+.thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.thumbs span{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;background:var(--wc);border-radius:12px;font-weight:800;font-size:15px;color:var(--word)}
+.th-em{font-size:34px;line-height:1.1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.coach{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0}
+.coach>span{width:100%;font-size:13px;color:var(--dim)}
+.chip-say{display:inline-flex;align-items:center;min-height:38px;padding:0 12px;border:2px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font-weight:700;font-size:14px;text-decoration:none;cursor:pointer}
+.big-say{display:flex;align-items:center;gap:12px;padding:16px;border:var(--bd);border-radius:calc(var(--r)/2 + 10px);background:var(--wc);color:var(--ink);text-decoration:none;cursor:pointer}
+.big-say:active{transform:scale(.98)}
+.bs-em{flex:none;font-size:48px;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.bs-tx{flex:1;display:flex;flex-direction:column}
+.bs-tx b{font-size:clamp(20px,6vw,26px);font-weight:900;color:var(--word);line-height:1.2}
+.bs-tx small{font-size:14px;color:var(--dim);margin-top:2px}
+.finish{margin-top:12px}
+.linkbtn{display:block;margin:10px auto 0;border:0;background:none;color:var(--dim);font-size:13px;text-decoration:underline;cursor:pointer;min-height:36px}
+.uses{display:flex;align-items:center;gap:12px;margin-top:12px}
+.u3{display:flex;gap:6px}
+.u3 i{width:22px;height:22px;border-radius:50%;border:2px solid var(--hot);display:block}
+.u3 i.on{background:var(--hot)}
+.uses .btn{flex:1;margin:0}
+.donebox{display:flex;align-items:center;gap:12px;padding:12px;margin-bottom:10px;border-radius:14px;background:var(--soft)}
+.donebox>svg{flex:none;width:44px;height:44px}
+.donebox div{flex:1;display:flex;flex-direction:column;font-size:13px;color:var(--dim)}
+.donebox b{font-size:16px;color:var(--ink)}
+.donebox .btn{width:auto;flex:none;min-height:42px;padding:0 12px;font-size:14px}
+.more details{border:0;border-top:2px dashed var(--line);border-radius:0;padding:10px 2px;margin:0}
+.more details:first-child{border-top:0;padding-top:0}
+.more summary{font-size:16px}
+.more .rec{margin-top:10px}
+dialog.cele{text-align:center;overflow:hidden;position:relative}
+.ce-pr{display:inline-block;margin-top:6px}
+.ce-nm{font-weight:900;font-size:18px;margin:4px 0 10px}
+.ce-lines{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:8px}
+.ce-lines li{opacity:.18;transform:translateY(6px);transition:all .35s;background:var(--soft);border-radius:14px;padding:10px 12px}
+.ce-lines li.on{opacity:1;transform:none}
+.ce-lines b{display:block;font-size:20px;font-weight:900;color:var(--word)}
+.ce-lines small{font-size:13px;color:var(--dim)}
+.ce-st{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:12px;font-weight:700}
+.ce-stamp{width:48px;height:48px;display:block}
+.ce-stamp svg{width:100%;height:100%}
+.ce-st b{color:var(--hot)}
+dialog.cele{max-height:94vh;overflow-y:auto;padding-top:14px}
+.ce-lines li{padding:8px 10px}
+.ce-lines b{font-size:18px}
