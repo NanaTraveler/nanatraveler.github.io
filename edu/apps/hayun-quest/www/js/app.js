@@ -4,7 +4,7 @@
  */
 (() => {
 'use strict';
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 const SCHEMA = 2;
 const KEY = 'hy-pq';
 const C = window.CONTENT;
@@ -51,11 +51,24 @@ function lesson(ds) {
   const mk = (r, extra) => Object.assign({ ds, w, p, t, book, T, song: r[0], words: pw(r[1]), ph: pp(r[2]), se: pp(r[3]), act: r[4], L: r[5] || '' }, extra || {});
   if (p < 5) return mk(dayRow(w, p));
   const a = dayRow(w, 0), b = dayRow(w, 2), c = dayRow(w, 4);
-  if (p === 5) return mk(a, { t: t + ' 복습', words: [pw(a[1])[0], pw(b[1])[0], pw(c[1])[0]], ph: pp(dayRow(w, 1)[2]), se: ["What's this?", '이건 뭐야?'], act: '이번 주 단어 카드를 집 안에 숨기고 찾으면 영어로 말해요. 밀린 날이 있으면 오늘 같이 해요.', L: a[5] ? '이번 주 글자 복습' : '' });
+  /* 주말 단어: 그 주 평일 단어 중 겹치지 않게 3개씩 (토: 1·4·7번째, 일: 2·5·8번째) */
+  const pool = []; for (let k = 0; k < 5; k++) pw(dayRow(w, k)[1]).forEach(x => { if (!pool.some(y => y[0].toLowerCase() === x[0].toLowerCase())) pool.push(x); });
+  const pickW = st => { const out = [st, st + 3, st + 6].map(i => pool[i]).filter(Boolean); for (const x of pool) { if (out.length >= 3) break; if (!out.includes(x)) out.push(x); } return out; };
+  if (p === 5) return mk(a, { t: t + ' 복습', words: pickW(0), ph: pp(dayRow(w, 1)[2]), se: ["What's this?", '이건 뭐야?'], act: '이번 주 단어 카드를 집 안에 숨기고 찾으면 영어로 말해요. 밀린 날이 있으면 오늘 같이 해요.', L: a[5] ? '이번 주 글자 복습' : '' });
   const d = dayRow(w, 3);
-  return mk(d, { t: '그림책 읽는 날', words: [pw(a[1])[2], pw(b[1])[2], pw(c[1])[1]], act: book + ' 를 두세 번 읽어 줘요. 바깥 나들이도 좋아요.', L: '' });
+  return mk(d, { t: '그림책 읽는 날', words: pickW(1), act: book + ' 를 두세 번 읽어 줘요. 바깥 나들이도 좋아요.', L: '' });
 }
 const songOf = L => C.songs[L.song] || ['', ''];
+/* 단어·문장 그림: 정확히 맞는 단어가 없으면 문장 속 긴 단어부터 찾아 쓴다 */
+const PIC = C.pics || {}, PICK = Object.keys(PIC).sort((a, b) => b.length - a.length);
+function picOf(t) {
+  const s = String(t).toLowerCase().replace(/[.,!?']/g, ' ').replace(/\s+/g, ' ').trim();
+  if (PIC[s]) return PIC[s];
+  const pad = ' ' + s + ' ';
+  const k = PICK.find(k => pad.includes(' ' + k + ' '));
+  return k ? PIC[k] : '';
+}
+const picTag = (t, cls) => { const e = picOf(t); return e ? '<span class="' + cls + '" aria-hidden="true">' + e + '</span>' : ''; };
 
 /* ---------- 상태 ---------- */
 const DEF = { schema: SCHEMA, c: 'pixel', dress: '#ff5d9e', hair: '#6b3b2a', start: FIRST, remind: '20:30', weekly: '19:00', rate: 0.8, rep: 3, gap: 1200, pick: {}, logs: {}, seenLv: 1, savedAt: '' };
@@ -209,8 +222,8 @@ function vToday() {
     : st === 'miss' ? '이 날 건 아직 남아 있어요. 지금 해도 도장 찍혀요.' : '아직 안 온 날이에요. 미리 봐 두면 편해요.';
   const nos = sp ? '' : '<div class="nos">이 화면에서는 소리가 안 나와요. 단어를 누르면 구글 번역이 열리고, 거기서 스피커를 누르면 들을 수 있어요.</div>';
   const rep = Math.max(1, S.rep || 3);
-  const words = '<div class="words">' + L.words.map(w => '<a class="wc" href="' + trUrl(w[0]) + '" target="_blank" rel="noopener" data-say="' + esc(w[0]) + '" data-rep="1" aria-label="' + esc(w[0]) + ' ' + rep + '번 듣기"><div class="en">' + esc(w[0]) + '</div><div class="ko">' + esc(w[1]) + '</div>' + (sp && rep > 1 ? '<div class="rep">' + '<i></i>'.repeat(rep) + '</div>' : '') + '</a>').join('') + '</div>' + (sp ? '<p class="cardhint">카드를 누르면 ' + rep + '번 읽어 줘요</p>' : '');
-  const lines = [['단어+1', L.ph], ['오늘의 문장', L.se]].map(r => '<div class="ln"><span class="k">' + r[0] + '</span>' + sayTag(r[1][0], 'tx tap', '<div class="en">' + esc(r[1][0]) + SPK + '</div><div class="ko">' + esc(r[1][1]) + '</div>') + '</div>').join('');
+  const words = '<div class="words">' + L.words.map(w => '<a class="wc" href="' + trUrl(w[0]) + '" target="_blank" rel="noopener" data-say="' + esc(w[0]) + '" data-rep="1" aria-label="' + esc(w[0]) + ' ' + rep + '번 듣기">' + picTag(w[0], 'em') + '<div class="en">' + esc(w[0]) + '</div><div class="ko">' + esc(w[1]) + '</div>' + (sp && rep > 1 ? '<div class="rep">' + '<i></i>'.repeat(rep) + '</div>' : '') + '</a>').join('') + '</div>' + (sp ? '<p class="cardhint">카드를 누르면 ' + rep + '번 읽어 줘요</p>' : '');
+  const lines = [['단어+1', L.ph], ['오늘의 문장', L.se]].map(r => '<div class="ln"><span class="k">' + r[0] + '</span>' + picTag(r[1][0], 'em2') + sayTag(r[1][0], 'tx tap', '<div class="en">' + esc(r[1][0]) + SPK + '</div><div class="ko">' + esc(r[1][1]) + '</div>') + '</div>').join('');
   const ctl = sp ? '<button type="button" class="all wide" id="playAll">▶ 전체 듣기</button>' : '';
   const meta = '<div class="meta"><span>노래</span><span><a class="yt" style="margin-top:0" href="' + esc(sg[1]) + '" target="_blank" rel="noopener" data-ext="1">▶ <span>' + esc(sg[0]) + '</span></a></span><span>그림책</span><span>' + esc(L.book) + '</span><span>알파벳</span><span>' + (L.L ? '<span class="letter">' + esc(L.L) + '</span>' + (L.L.length === 1 ? ' ' + esc(L.L.toLowerCase()) + ' · 자석으로 보여 주기' : '') : 'ABC 노래 한 번') + '</span></div>';
   const guide = '<section class="box guide">' + (ds > t ? '<p class="note" style="margin:0 0 8px">이 날이 되면 체크할 수 있어요.</p>' : '<div class="prog"><div class="b"><i style="width:' + (n / 6 * 100) + '%"></i></div><span>' + n + ' / 6</span></div><p class="note" style="margin:0 0 6px">하나 끝날 때마다 체크해 주세요. 6개 다 하면 도장이 찍혀요.</p>') +
@@ -248,7 +261,7 @@ function deckHtml() {
   const c = deck.cards[deck.i];
   return '<div class="dk-top"><div class="dk-who">' + sprite(pk, 36) + '<span>' + esc(pk.nm) + '</span></div><span class="dk-n">' + (deck.i + 1) + ' / ' + deck.cards.length + '</span></div>' +
     '<div class="prog"><div class="b"><i style="width:' + (deck.i / deck.cards.length * 100) + '%"></i></div></div>' +
-    '<button type="button" class="fc" id="fc" aria-label="' + esc(c.en) + ' 듣기">' + (c.nw ? '<span class="tag-new">오늘 단어</span>' : '<span class="tag-old">복습</span>') + '<span class="fc-en">' + esc(c.en) + '</span>' + (deck.flip ? '<span class="fc-ko">' + esc(c.ko) + '</span>' : '<span class="fc-tip">눌러서 듣기</span>') + '</button>' +
+    '<button type="button" class="fc" id="fc" aria-label="' + esc(c.en) + ' 듣기">' + (c.nw ? '<span class="tag-new">오늘 단어</span>' : '<span class="tag-old">복습</span>') + picTag(c.en, 'fc-em') + '<span class="fc-en">' + esc(c.en) + '</span>' + (deck.flip ? '<span class="fc-ko">' + esc(c.ko) + '</span>' : '<span class="fc-tip">눌러서 듣기</span>') + '</button>' +
     '<button type="button" class="btn sub" id="fcFlip" style="margin:10px 0">' + (deck.flip ? '뜻 숨기기' : '뜻 보기') + '</button>' +
     '<div class="row2" style="margin-top:0"><button type="button" class="btn sub" id="fcAgain">다시 볼래</button><button type="button" class="btn" id="fcOk">알았어!</button></div>';
 }
@@ -278,7 +291,7 @@ function vCal() {
     const ds = m + '-' + pad(d), L = lesson(ds); if (!L) continue;
     if (L.w !== lastW) { lastW = L.w; h += '<div class="wkh">' + (L.w + 1) + '주차 · ' + esc(C.weeks[L.w][0]) + '</div>'; }
     const s = status(ds);
-    h += '<div class="dl' + (ds === t ? ' today' : '') + '"><span class="d"><b>' + d + '일</b>' + WD[parse(ds).getDay()] + '</span><span class="t">' + esc(L.t) + (L.L && L.L.length === 1 ? ' · <span class="letter" style="font-size:15px">' + esc(L.L) + '</span>' : '') + '<small>' + esc(L.words.map(w => w[0]).join(' · ')) + '</small><small>♪ ' + esc(songOf(L)[0]) + '</small></span><button type="button" class="st ' + (s === 'done' ? 'done' : s === 'miss' ? 'miss' : '') + '" data-go="' + ds + '">' + (s === 'done' ? '도장' : s === 'miss' ? '안 함' : ds === t ? '오늘' : '보기') + '</button></div>';
+    h += '<div class="dl' + (ds === t ? ' today' : '') + '"><span class="d"><b>' + d + '일</b>' + WD[parse(ds).getDay()] + '</span><span class="t">' + esc(L.t) + (L.L && L.L.length === 1 ? ' · <span class="letter" style="font-size:15px">' + esc(L.L) + '</span>' : '') + '<small>' + esc(L.words.map(w => (picOf(w[0]) ? picOf(w[0]) + ' ' : '') + w[0]).join(' · ')) + '</small><small>♪ ' + esc(songOf(L)[0]) + '</small></span><button type="button" class="st ' + (s === 'done' ? 'done' : s === 'miss' ? 'miss' : '') + '" data-go="' + ds + '">' + (s === 'done' ? '도장' : s === 'miss' ? '안 함' : ds === t ? '오늘' : '보기') + '</button></div>';
   }
   return h + '</div>';
 }

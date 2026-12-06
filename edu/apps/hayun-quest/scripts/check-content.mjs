@@ -30,6 +30,8 @@ C.weeks.forEach(([theme, book, list], w) => {
     if (!f[4].trim()) errs.push(`${at}: 놀이 설명이 비었어요`);
   });
 });
+const picKeys = Object.keys(C.pics || {});
+C.weeks.forEach(([, , list], w) => (list || []).forEach((row, d) => { const f = row.split('|'); (f[1] || '').split(',').forEach(x => { const en = x.split(';')[0].toLowerCase(); if (!picKeys.includes(en)) warn.push(`${w + 1}주차 ${'월화수목금'[d]}: "${en}" 그림 없음 (pics 에 추가하면 카드에 그림이 나와요)`); }); }));
 Object.keys(C.songs).forEach(k => { if (!used.has(k)) warn.push(`노래 ${k}: 쓰이지 않아요`); });
 C.months.forEach(([m]) => { if (m + '-01' > C.end || m + '-31' < C.start) errs.push(`달 ${m} 이 날짜 범위 밖이에요`); });
 warn.forEach(x => console.log('주의:', x));

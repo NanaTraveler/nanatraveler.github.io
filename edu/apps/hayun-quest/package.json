@@ -1,6 +1,6 @@
 {
   "name": "hayun-english-quest",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "description": "하윤 공주 영어 퀘스트 - 엄마·아빠가 진행하는 가정 영어 앱",
   "scripts": {
@@ -23,5 +23,5 @@
   "devDependencies": {
     "@capacitor/cli": "^7.0.0"
   },
-  "releaseBaseRun": 5
+  "releaseBaseRun": 6
 }

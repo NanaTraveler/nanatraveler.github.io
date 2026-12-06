@@ -294,3 +294,9 @@ body[data-c=book] .fc,body[data-c=sky] .fc{border-radius:24px}
 .tag-old{background:var(--soft);color:var(--dim)}
 .dk-end{text-align:center;padding:10px 0}
 .dk-end .hop{display:inline-block}
+
+/* v1.4 단어 그림 */
+.em{display:block;font-size:40px;line-height:1.1;margin-bottom:4px;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.em2{flex:none;font-size:30px;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.fc-em{font-size:clamp(72px,24vw,104px);line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.fc{min-height:280px}
