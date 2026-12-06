@@ -1,5 +1,5 @@
 /* 오프라인용 서비스 워커: 새 버전을 먼저 받고(network-first), 안 되면 저장해 둔 것을 쓴다 */
-const CACHE = 'hayun-quest-v3';
+const CACHE = 'hayun-quest-v4';
 const SHELL = ['./', './index.html', './css/app.css', './js/content.js', './js/platform.js', './js/app.js', './icon-192.png', './icon-512.png', './manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

@@ -154,7 +154,7 @@ details{margin-top:10px}
 summary{cursor:pointer;font-weight:700;min-height:40px}
 .rules{padding-left:18px;margin:6px 0 0;font-size:14px}
 .rules li{margin-bottom:4px}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--panel);border-top:var(--bd);padding:6px 6px calc(8px + env(safe-area-inset-bottom));z-index:5}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--panel);border-top:var(--bd);padding:6px 6px calc(8px + env(safe-area-inset-bottom));z-index:5}
 body[data-c=book] nav.tabs{background:#fff;border-top:2px solid var(--line)}
 nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:52px;color:var(--dim);text-decoration:none;font-size:13px;font-weight:700;position:relative}
 nav.tabs a svg{width:22px;height:22px;margin-bottom:2px}
@@ -399,3 +399,66 @@ dialog.cele>div>*:not(.gems):not(.conf){position:relative;z-index:1}
 .gems i{opacity:.55}
 .hero .who,.hero .pnext,.fp .nm,.fp .q{text-shadow:0 0 3px var(--panel),0 0 3px var(--panel),0 0 2px var(--panel)}
 .ans{width:100%}
+/* v1.7 보석 진열대 · 공주 방
+   흩뿌린 배경 보석(작고 흐리고 글자 뒤) → 진열대에 줄 세운 보석(크고 선명, 개수가 바로 보임) */
+.gm{display:inline-block;width:20px;height:20px;line-height:0;filter:drop-shadow(0 1.5px 0 rgba(27,31,75,.35))}
+.gm svg{width:100%;height:100%;display:block}
+.shelf{grid-column:1/-1;margin-top:2px}
+.sg{display:flex;flex-wrap:wrap;gap:3px 2px;padding:6px 8px 4px;min-height:30px;align-items:flex-end;background:linear-gradient(180deg,rgba(255,255,255,0),var(--soft));border-radius:10px 10px 0 0}
+.sg .gm{animation:shine 4.2s ease-in-out infinite;animation-delay:calc(var(--i) * .09s)}
+.ledge{height:6px;border-radius:0 0 6px 6px;background:linear-gradient(#f2c14e,#c9952a);box-shadow:0 2px 0 rgba(27,31,75,.25)}
+.sl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:13px;color:var(--dim)}
+.sl b{color:var(--ink)}
+.sl-go{flex:none;font-weight:800;color:var(--hot);text-decoration:none;padding:4px 10px;border-radius:99px;background:var(--soft)}
+@keyframes shine{0%,82%,100%{transform:none;filter:drop-shadow(0 1.5px 0 rgba(27,31,75,.35))}88%{transform:translateY(-3px) scale(1.18);filter:drop-shadow(0 1.5px 0 rgba(27,31,75,.35)) brightness(1.35)}}
+.sg .gm.nw{animation:drop .7s cubic-bezier(.3,1.5,.5,1) both,shine 4.2s ease-in-out infinite;animation-delay:calc(.5s + var(--k) * .16s),calc(1.4s + var(--i) * .09s)}
+@keyframes drop{0%{opacity:0;transform:translateY(-46px) rotate(-30deg) scale(.6)}60%{opacity:1}100%{opacity:1;transform:none}}
+dialog.cele .shelf{max-width:300px;margin:10px auto 0}
+dialog.cele .sg{justify-content:center}
+.hero .gems,dialog.cele .gems{display:none}
+.fp .gq .gm{width:14px;height:14px}
+/* 공주 방 */
+.room{position:relative;container-type:inline-size;aspect-ratio:320/220;border:var(--bd);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh);background:#dff1ff;margin-bottom:12px}
+body[data-c=book] .room,body[data-c=sky] .room{border-radius:22px}
+.rsvg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ri{position:absolute;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;pointer-events:none;filter:drop-shadow(0 2px 0 rgba(27,31,75,.18))}
+.rp{position:absolute;left:39%;bottom:5%;width:19cqw;border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rp svg{width:100%;height:auto}
+.rp.jmp{animation:jmp .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes jmp{40%{transform:translateY(-14%)}}
+.rgem{position:absolute;right:2.5%;top:3.5%;display:flex;align-items:center;gap:4px;padding:4px 10px 4px 6px;background:rgba(255,255,255,.92);border:2px solid var(--line);border-radius:99px;font-weight:900;font-size:15px;color:var(--ink)}
+.rgem .gm{width:18px;height:18px}
+.pop{transform-box:fill-box;transform-origin:center;animation:pop .55s cubic-bezier(.3,1.6,.5,1)}
+.rsvg g.pop{transform-origin:50% 100%}
+@keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:none;opacity:1}}
+.bulb{animation:blink 1.8s ease-in-out infinite;animation-delay:calc(var(--i) * .15s)}
+@keyframes blink{50%{opacity:.35}}
+.glow{opacity:.5;animation:glow 2.6s ease-in-out infinite}
+@keyframes glow{50%{opacity:.25}}
+.tw{animation:blink 2.2s ease-in-out infinite;animation-delay:calc(var(--i,0) * .3s)}
+.gbank{padding:12px}
+.gb-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px;font-size:14px}
+.gb-top b{font-size:22px;color:var(--hi)}
+.gb-nx{font-size:12px;color:var(--dim);text-align:right}
+.gb-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;text-align:center}
+.gb{display:flex;flex-direction:column;align-items:center;gap:1px}
+.gb b{font-size:15px}
+.gb small{font-size:10px;color:var(--dim);white-space:nowrap}
+.rtabs{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;margin:0 -2px;scrollbar-width:none}
+.rtabs::-webkit-scrollbar{display:none}
+.rtabs button{flex:none;position:relative;min-height:40px;padding:0 14px;border:2px solid var(--line);border-radius:99px;background:var(--panel);color:var(--ink);font-weight:800;font-size:14px;cursor:pointer}
+.rtabs button.on{background:var(--hot);border-color:var(--hot);color:#fff}
+.rtabs .dot{position:absolute;top:2px;right:4px;width:8px;height:8px;border-radius:50%;background:#ff3b3b;border:2px solid #fff}
+.ritems{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.rit{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;padding:10px;min-height:64px;border:2px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);cursor:pointer}
+.rit .re{grid-row:1/3;font-size:30px;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.rit b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rit small{font-size:12px;color:var(--dim)}
+.rit.on{border-color:var(--hot);background:var(--soft);box-shadow:0 0 0 2px var(--hot)}
+.rit.on small{color:var(--hot);font-weight:800}
+.rit.lock{background:repeating-linear-gradient(-45deg,var(--panel) 0 8px,rgba(27,31,75,.04) 8px 16px)}
+.rit.lock .re{filter:grayscale(1);opacity:.45}
+.rit:active{transform:scale(.97)}
+.rit .new{position:absolute;top:-7px;right:6px;font-style:normal;font-size:10px;font-weight:900;color:#fff;background:#ff3b3b;padding:1px 6px;border-radius:99px;animation:nwb 1.2s ease-in-out infinite}
+@keyframes nwb{50%{transform:scale(1.12)}}
+@media(prefers-reduced-motion:reduce){.sg .gm,.sg .gm.nw,.bulb,.glow,.tw,.pop,.rp.jmp,.rit .new{animation:none}}

@@ -4,7 +4,7 @@
  */
 (() => {
 'use strict';
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.7.0';
 const SCHEMA = 2;
 const KEY = 'hy-pq';
 const C = window.CONTENT;
@@ -28,12 +28,12 @@ const FIRST = C.months[0][0] + '-01';
 const pw = s => s.split(',').map(x => x.split(';'));
 const pp = s => s.split(';');
 const PR = [
-  { id: 'me', nm: '하윤 공주', pitch: 1.15 },
-  { id: 'berry', en: 'Strawberry', pitch: 1.25, nm: '딸기 공주', hair: '#7a3b2e', dress: '#ff4f7b', acc: '#ffd23f' },
-  { id: 'lemon', en: 'Lemon', pitch: 1.35, nm: '레몬 공주', hair: '#e8b23a', dress: '#ffe066', acc: '#4cc9f0' },
-  { id: 'mint', en: 'Mint', pitch: 1.0, nm: '민트 공주', hair: '#2b2b3a', dress: '#5fe0c0', acc: '#ff8fc8' },
-  { id: 'grape', en: 'Grape', pitch: 0.95, nm: '포도 공주', hair: '#3b1f4a', dress: '#b28dff', acc: '#7cff6b' },
-  { id: 'cloud', en: 'Cloud', pitch: 1.2, nm: '구름 공주', hair: '#ff9fb6', dress: '#cfeeff', acc: '#ffd23f' }
+  { id: 'me', nm: '하윤 공주', pitch: 1.15, gem: '#6fdcff', gn: '다이아' },
+  { id: 'berry', en: 'Strawberry', pitch: 1.25, nm: '딸기 공주', hair: '#7a3b2e', dress: '#ff4f7b', acc: '#ffd23f', gem: '#ff2f68', gn: '루비' },
+  { id: 'lemon', en: 'Lemon', pitch: 1.35, nm: '레몬 공주', hair: '#e8b23a', dress: '#ffe066', acc: '#4cc9f0', gem: '#ffb800', gn: '토파즈' },
+  { id: 'mint', en: 'Mint', pitch: 1.0, nm: '민트 공주', hair: '#2b2b3a', dress: '#5fe0c0', acc: '#ff8fc8', gem: '#10c08f', gn: '에메랄드' },
+  { id: 'grape', en: 'Grape', pitch: 0.95, nm: '포도 공주', hair: '#3b1f4a', dress: '#b28dff', acc: '#7cff6b', gem: '#9550ff', gn: '자수정' },
+  { id: 'cloud', en: 'Cloud', pitch: 1.2, nm: '구름 공주', hair: '#ff9fb6', dress: '#cfeeff', acc: '#ffd23f', gem: '#2f8cff', gn: '사파이어' }
 ];
 /* 하루 퀘스트 4단계: 듣기(카드) → 말하기(따라 하기) → 늘려 말하기(단어+1) → 생활에서 쓰기(문장) */
 const ST = [['cards', '단어 카드', '4분', '그림 보고 듣기'], ['word', '따라 말하기', '3분', '소리 내어 말하기'], ['ph', '두 단어로 말하기', '1분', '단어 + 1'], ['sent', '오늘의 문장', '하루 종일', '생활에서 3번 쓰기']];
@@ -88,7 +88,7 @@ function picOf(t) {
 const picTag = (t, cls) => { const e = picOf(t); return e ? '<span class="' + cls + '" aria-hidden="true">' + e + '</span>' : ''; };
 
 /* ---------- 상태 ---------- */
-const DEF = { schema: SCHEMA, c: 'pixel', dress: '#ff5d9e', hair: '#6b3b2a', start: FIRST, remind: '20:30', weekly: '19:00', rate: 0.8, rep: 3, gap: 1200, pick: {}, logs: {}, weak: {}, seenLv: 1, savedAt: '' };
+const DEF = { schema: SCHEMA, c: 'pixel', dress: '#ff5d9e', hair: '#6b3b2a', start: FIRST, remind: '20:30', weekly: '19:00', rate: 0.8, rep: 3, gap: 1200, pick: {}, logs: {}, weak: {}, room: {}, gseen: {}, rseen: [], seenLv: 1, savedAt: '' };
 function migrate(o) {
   if (!o || typeof o !== 'object') return Object.assign({}, DEF);
   const s = Object.assign({}, DEF, o);
@@ -101,6 +101,9 @@ function migrate(o) {
   if (![1, 2, 3].includes(Number(s.rep))) s.rep = 3;
   if (!s.pick || typeof s.pick !== 'object') s.pick = {};
   if (!s.weak || typeof s.weak !== 'object') s.weak = {};
+  if (!s.room || typeof s.room !== 'object') s.room = {};
+  if (!s.gseen || typeof s.gseen !== 'object') s.gseen = {};
+  if (!Array.isArray(s.rseen)) s.rseen = [];
   if (![700, 1200, 2000].includes(Number(s.gap))) s.gap = 1200;
   s.schema = SCHEMA;
   return s;
@@ -177,13 +180,18 @@ function stampSvg(c) {
   if (c === 'sky') return '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#2f7cff"/><path d="M6 24a14 14 0 0128 0" fill="none" stroke="#ff6aa8" stroke-width="3"/><path d="M10 24a10 10 0 0120 0" fill="none" stroke="#ffd23f" stroke-width="3"/><path d="M20 7l3 6.2 6.8 1-4.9 4.8 1.2 6.8L20 22.6l-6.1 3.2 1.2-6.8-4.9-4.8 6.8-1z" fill="#fff"/></svg>';
   return '<svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#0d1030" d="M0 2h1v1h1v1h1V3h1V1h1v1h2V1h1v2h1v1h1V3h1V2h1v8H0z"/><path fill="#ffd23f" d="M1 4h1v1h2V3h1v1h2V3h1v2h2V4h1v5H1z"/><path fill="#ff5d9e" d="M5 6h2v2H5z"/></svg>';
 }
-const GEM = '<svg viewBox="0 0 10 10"><path d="M3 1h4l3 3-5 5-5-5z" fill="currentColor" stroke="rgba(40,20,60,.35)" stroke-width=".5"/><path d="M3 1l2 3 2-3M0 4h10M5 4v5" stroke="#fff" stroke-opacity=".65" stroke-width=".5" fill="none"/></svg>';
-function gemLayer(p, n) {
-  const cols = p.id === 'me' ? [S.dress, '#ffd23f', '#9be7ff', '#b28dff'] : [p.dress, p.acc, '#9be7ff', '#ff8fc8'];
+/* 보석: 공주마다 한 가지 보석(색). 윗면은 밝게, 테두리는 진하게 해서 작은 크기에서도 보이게 */
+const GEM = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1h6l3 3.4L6 11.2 0 4.4z" fill="currentColor"/><path d="M3 1h6l3 3.4H0z" fill="#fff" fill-opacity=".45"/><path d="M3 1l1.6 3.4L6 1l1.4 3.4L9 1M0 4.4l6 6.8 6-6.8M4.6 4.4L6 11.2l1.4-6.8" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".45"/><path d="M3 1h6l3 3.4L6 11.2 0 4.4z" fill="none" stroke="#1b1f4b" stroke-opacity=".7" stroke-width=".7" stroke-linejoin="round"/></svg>';
+const gemTag = (p, cls) => '<i class="gm ' + (cls || '') + '" style="color:' + p.gem + '">' + GEM + '</i>';
+const totalGems = () => PR.reduce((a, p) => a + gemsOf(plvOf(usesOf(p.id))), 0);
+/* 보석 진열대: 보석이 줄지어 쌓이고, 반짝임이 왼쪽부터 물결처럼 지나간다. seen 뒤의 보석은 새로 떨어진다 */
+function shelf(p, n, seen, label) {
+  if (seen == null) seen = n;
   let h = '';
-  for (let i = 0; i < n; i++) { const x = (i * 37 + 11) % 94 + 2, y = (i * 53 + 7) % 86 + 4, z = 10 + (i * 7) % 10; h += '<i style="left:' + x + '%;top:' + y + '%;width:' + z + 'px;height:' + z + 'px;color:' + cols[i % cols.length] + ';animation-delay:' + (i % 7) * .45 + 's">' + GEM + '</i>'; }
-  return '<div class="gems" aria-hidden="true">' + h + '</div>';
+  for (let i = 0; i < n; i++) { const nw = i >= seen; h += '<i class="gm' + (nw ? ' nw' : '') + '" style="color:' + p.gem + ';--i:' + i + ';--k:' + (nw ? i - seen : 0) + '">' + GEM + '</i>'; }
+  return '<div class="shelf"><div class="sg" role="img" aria-label="' + p.gn + ' ' + n + '개">' + h + '</div><div class="ledge"></div>' + (label ? '<div class="sl">' + label + '</div>' : '') + '</div>';
 }
+let gemSeen = null; /* 화면에 그린 뒤 '본 보석 수'를 저장한다 */
 const SPK = '<svg class="spk" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zm12.5 3a4.5 4.5 0 00-2.5-4v8a4.5 4.5 0 002.5-4z"/></svg>';
 
 /* ---------- 발음 ---------- */
@@ -275,7 +283,8 @@ function vToday() {
     : rot(['잘하고 있어! ' + ST[cur][1] + ' 할 차례야.', '벌써 ' + doneN + '개 했네! 다음은 ' + ST[cur][1] + '.', '좋아, 이제 ' + ST[cur][1] + '!'], k + doneN);
   const pu = usesOf(pk.id), plv = plvOf(pu), nxt = PLV[plv];
   const picker = future ? '' : '<div class="pick"><div class="prow">' + PR.map(p => '<button type="button" class="pp' + (p.id === pk.id ? ' on' : '') + '" data-pick="' + p.id + '" aria-label="' + p.nm + '">' + sprite(p, 30) + '<span>' + p.nm.replace(' 공주', '') + '</span><em>Lv.' + plvOf(usesOf(p.id)) + '</em></button>').join('') + '</div></div>';
-  const hero = '<section class="box hero">' + gemLayer(pk, gemsOf(plv)) + '<button type="button" class="hop hi-btn" id="hiBtn" aria-label="공주 인사 듣기">' + sprite(pk, 64, all) + '</button><div><div class="who">' + esc(pk.nm) + ' <span class="plv">Lv.' + plv + '</span></div><div class="talk"><b class="hi">Hello, Hayun!</b> ' + esc(talk) + '</div><div class="pnext">' + (nxt ? '다음 레벨까지 도장 ' + (nxt - pu) + '개 · 보석 ' + gemsOf(plv) + '개' : '최고 레벨! 보석 ' + gemsOf(plv) + '개') + '</div></div>' + picker + '</section>';
+  const gn = gemsOf(plv), seenG = (S.gseen || {})[pk.id]; gemSeen = [pk.id, gn];
+  const hero = '<section class="box hero"><button type="button" class="hop hi-btn" id="hiBtn" aria-label="공주 인사 듣기">' + sprite(pk, 64, all) + '</button><div><div class="who">' + esc(pk.nm) + ' <span class="plv">Lv.' + plv + '</span></div><div class="talk"><b class="hi">Hello, Hayun!</b> ' + esc(talk) + '</div></div>' + shelf(pk, gn, seenG == null ? gn : Math.min(seenG, gn), '<span><b>' + pk.gn + ' ' + gn + '개</b> · ' + (nxt ? '도장 ' + (nxt - pu) + '개 더 받으면 Lv.' + (plv + 1) : '최고 레벨') + '</span><a href="#room" class="sl-go">방 꾸미기 ›</a>') + picker + '</section>';
   const tg = st === 'done' ? '<span class="tg done">도장 완료</span>' : st === 'miss' ? '<span class="tg miss">안 한 날</span>' : ds === t ? '<span class="tg">오늘</span>' : future ? '<span class="tg">예정</span>' : '';
   const pips = '<div class="pips">' + ST.map((x, i) => '<span class="' + (its.includes(x[0]) ? 'on' : i === cur ? 'cur' : '') + '">' + (its.includes(x[0]) ? '♛' : i + 1) + '</span>').join('<i></i>') + '</div>';
   const steps = ST.map((x, i) => {
@@ -302,10 +311,10 @@ let celeTok = 0;
 async function celebrate(ds, leveled) {
   const pk = pickOf(ds), lines = [[HELLO, '안녕, 하윤아!'], ...PRAISE.slice().sort(() => Math.random() - .5).slice(0, 3)];
   const lv = plvOf(usesOf(pk.id));
-  $('#celeBody').innerHTML = gemLayer(pk, gemsOf(lv)) + '<div class="conf">' + Array.from({ length: 28 }, (_, i) => '<i style="left:' + (i * 37 % 100) + '%;background:' + ['#ffd23f', '#ff5d9e', '#7cff6b', '#9be7ff', '#b28dff'][i % 5] + ';animation-delay:' + (i % 7) * .08 + 's"></i>').join('') + '</div>' +
+  $('#celeBody').innerHTML = '<div class="conf">' + Array.from({ length: 28 }, (_, i) => '<i style="left:' + (i * 37 % 100) + '%;background:' + ['#ffd23f', '#ff5d9e', '#7cff6b', '#9be7ff', '#b28dff'][i % 5] + ';animation-delay:' + (i % 7) * .08 + 's"></i>').join('') + '</div>' +
     '<div class="ce-pr hop">' + sprite(pk, 80, true) + '</div><div class="ce-nm">' + esc(pk.nm) + '</div>' +
     '<ol class="ce-lines">' + lines.map((l, i) => '<li data-i="' + i + '"><b>' + esc(l[0]) + '</b><small>' + esc(l[1]) + '</small></li>').join('') + '</ol>' +
-    '<div class="ce-st"><span class="ce-stamp">' + stampSvg() + '</span><span>도장 쾅! +' + (today() > ds ? 15 : 10) + ' XP' + (leveled ? '<br><b>' + esc(pk.nm) + ' LEVEL UP! Lv.' + lv + '</b><br>보석이 ' + gemsOf(lv) + '개로 늘었어요' : '') + '</span></div>' +
+    shelf(pk, gemsOf(lv), leveled ? gemsOf(lv - 1) : gemsOf(lv)) + '<div class="ce-st"><span class="ce-stamp">' + stampSvg() + '</span><span>도장 쾅! +' + (today() > ds ? 15 : 10) + ' XP' + (leveled ? '<br><b>' + esc(pk.nm) + ' LEVEL UP! Lv.' + lv + '</b><br>' + pk.gn + ' ' + (gemsOf(lv) - gemsOf(lv - 1)) + '개가 새로 생겼어요' : '') + '</span></div>' +
     '<div class="row2"><button type="button" class="btn sub" id="ceStamp">도장판 보기</button><button type="button" class="btn" id="ceClose">고마워!</button></div>';
   try { $('#cele').showModal(); } catch (e) {}
   const my = ++celeTok; PF.stop();
@@ -315,6 +324,7 @@ async function celebrate(ds, leveled) {
     if (PF.canSpeak()) await PF.speak([lines[i][0]], S.rate || 0.8, pk.pitch || 1); else await sleep(1200);
     await sleep(500);
   }
+  if (leveled) { S.gseen = S.gseen || {}; S.gseen[pk.id] = gemsOf(lv); save(); }
   if (leveled && my === celeTok && PF.canSpeak()) await PF.speak(['Level up! Look at my jewels!'], S.rate || 0.8, pk.pitch || 1);
 }
 
@@ -422,7 +432,76 @@ function vStamp() {
   }
   return monTabs(m) + '<p class="big">' + esc(info[1]) + ' 도장 <b>' + got + '</b>개</p><p class="note" style="margin:0 0 12px">진행 체크 4개를 다 한 날만 도장이 찍혀요. 빨간 칸은 아직 안 한 날이에요.</p>' +
     '<section class="box"><div class="board">' + [...WD].map(w => '<span class="wd">' + w + '</span>').join('') + g + '</div></section>' +
-    '<section class="box"><h3 style="margin:0 0 4px;font-size:18px">공주 친구 레벨</h3><p class="note" style="margin:0 0 12px">그날 고른 공주랑 도장을 받으면 그 공주가 자라요. 레벨이 오를수록 보석이 늘어나요. (전체 도장 ' + total + '개)</p><div class="fr">' + PR.map(p => { const u = usesOf(p.id), lv = plvOf(u); return '<div class="fp">' + gemLayer(p, Math.min(gemsOf(lv), 14)) + sprite(p, 48) + '<div class="nm">' + esc(p.nm) + '</div><div class="q">Lv.' + lv + ' · 함께 ' + u + '일</div><div class="gq">' + GEM + ' ' + gemsOf(lv) + '</div></div>'; }).join('') + '</div></section>';
+    '<section class="box"><h3 style="margin:0 0 4px;font-size:18px">공주 친구 레벨</h3><p class="note" style="margin:0 0 12px">그날 고른 공주랑 도장을 받으면 그 공주가 자라요. 레벨이 오를수록 그 공주의 보석이 늘고, 보석으로 <a href="#room">공주 방</a>을 꾸밀 수 있어요. (전체 도장 ' + total + '개)</p><div class="fr">' + PR.map(p => { const u = usesOf(p.id), lv = plvOf(u); return '<div class="fp">' + sprite(p, 48) + '<div class="nm">' + esc(p.nm) + '</div><div class="q">Lv.' + lv + ' · 함께 ' + u + '일</div>' + '<div class="gq">' + gemTag(p) + ' ' + p.gn + ' ' + gemsOf(lv) + '</div></div>'; }).join('') + '</div></section>';
+}
+
+/* ---------- 공주 방 꾸미기 ----------
+ * 보석은 쓰면 줄어드는 돈이 아니라 모은 만큼 열리는 열쇠다(진열대 보석이 줄면 아이가 속상해한다).
+ * r: 'g:N' 전체 보석 N개, 'l:공주:N' 그 공주 Lv.N
+ */
+const RM = [
+  ['wall', '벽지', [['w0', '하늘 벽', 'g:0'], ['w1', '딸기 줄무늬', 'l:berry:3'], ['w2', '레몬 물방울', 'l:lemon:3'], ['w3', '민트 체크', 'l:mint:3'], ['w4', '포도 별무늬', 'l:grape:3'], ['w5', '구름 벽지', 'l:cloud:3'], ['w6', '하트 벽지', 'g:40'], ['w7', '궁전 벽', 'g:75']]],
+  ['floor', '바닥', [['f0', '나무 마루', 'g:0'], ['f1', '분홍 타일', 'g:16'], ['f2', '하늘 카펫', 'g:26'], ['f3', '금빛 바닥', 'g:60']]],
+  ['bed', '침대', [['b0', '작은 침대', 'g:0'], ['b1', '하트 침대', 'g:20'], ['b2', '구름 침대', 'l:cloud:5'], ['b3', '공주 캐노피', 'g:50']]],
+  ['win', '창문', [['n0', '해님', 'g:0'], ['n1', '달님과 별', 'g:16'], ['n2', '무지개', 'g:32'], ['n3', '성이 보이는 창', 'l:me:5']]],
+  ['light', '조명', [['l0', '없음', 'g:0'], ['l1', '별 전구', 'g:20'], ['l2', '샹들리에', 'g:45'], ['l3', '달 조명', 'l:grape:5']]],
+  ['toy', '장난감', [['t0', '곰인형', 'g:0'], ['t1', '딸기 케이크', 'l:berry:5'], ['t2', '회전목마', 'g:32'], ['t3', '피아노', 'g:60']]],
+  ['pet', '친구', [['p0', '없음', 'g:0'], ['p1', '고양이', 'g:16'], ['p2', '강아지', 'l:lemon:5'], ['p3', '토끼', 'l:mint:5'], ['p4', '유니콘', 'g:90']]],
+  ['plant', '꽃', [['g0', '화분', 'g:0'], ['g1', '튤립', 'g:26'], ['g2', '해바라기', 'l:me:3'], ['g3', '벚꽃', 'g:70']]]
+];
+const RM_EMO = { t0: '🧸', t1: '🍰', t2: '🎠', t3: '🎹', p1: '🐱', p2: '🐶', p3: '🐰', p4: '🦄', g0: '🪴', g1: '🌷', g2: '🌻', g3: '🌸', n0: '☀️', n1: '🌙', n2: '🌈', n3: '🏰', l3: '🌙', b0: '🛏️', b1: '💗', b2: '☁️', b3: '👑', l1: '✨', l2: '💡', w0: '🩵', w1: '🍓', w2: '🍋', w3: '🌿', w4: '⭐', w5: '☁️', w6: '💖', w7: '🏰', f0: '🪵', f1: '🩷', f2: '💙', f3: '🌟', p0: '🚫', l0: '🚫' };
+const ROOM_DEF = { wall: 'w0', floor: 'f0', bed: 'b0', win: 'n0', light: 'l0', toy: 't0', pet: 'p0', plant: 'g0' };
+let roomSlot = 'wall', roomPop = null, roomSeenSlot = null;
+function reqOk(r) { const [t, a, b] = r.split(':'); return t === 'g' ? totalGems() >= +a : plvOf(usesOf(a)) >= +b; }
+function reqLabel(r) { const [t, a, b] = r.split(':'); if (t === 'g') return '보석 ' + a + '개'; return PR.find(x => x.id === a).nm.replace(' 공주', '') + ' Lv.' + b; }
+const newItems = () => RM.flatMap(([, , list]) => list.filter(it => it[2] !== 'g:0' && reqOk(it[2]) && !(S.rseen || []).includes(it[0])).map(it => it[0]));
+function roomSvg(r) {
+  const W = { w0: ['#dff1ff', '#c4e5ff', 'dot'], w1: ['#ffe1ea', '#ffc3d4', 'stripe'], w2: ['#fff6c9', '#ffe066', 'dot'], w3: ['#dcfaf1', '#b4efdc', 'check'], w4: ['#efe6ff', '#c3a8ff', 'star'], w5: ['#d8efff', '#ffffff', 'cloud'], w6: ['#ffeaf4', '#ff9cc4', 'heart'], w7: ['#fff1d6', '#f2c14e', 'arch'] }[r.wall] || ['#dff1ff', '#c4e5ff', 'dot'];
+  const pat = { dot: '<circle cx="8" cy="8" r="2.2" fill="' + W[1] + '"/>', stripe: '<rect width="8" height="16" fill="' + W[1] + '"/>', check: '<rect width="8" height="8" fill="' + W[1] + '"/><rect x="8" y="8" width="8" height="8" fill="' + W[1] + '"/>', star: '<path d="M8 3l1.5 3.2 3.4.4-2.5 2.3.7 3.4L8 10.6 4.9 12.3l.7-3.4-2.5-2.3 3.4-.4z" fill="' + W[1] + '"/>', cloud: '<ellipse cx="8" cy="10" rx="6" ry="3" fill="#fff"/><circle cx="6" cy="8" r="3" fill="#fff"/><circle cx="10" cy="7.5" r="3.2" fill="#fff"/>', heart: '<path d="M8 12.5s-5-3-5-6.2a2.6 2.6 0 015-1 2.6 2.6 0 015 1c0 3.2-5 6.2-5 6.2z" fill="' + W[1] + '"/>', arch: '<rect x="1" y="0" width="3" height="16" fill="' + W[1] + '" opacity=".55"/><path d="M4 16V8a4 4 0 018 0v8" fill="none" stroke="' + W[1] + '" stroke-width="1.2"/>' }[W[2]];
+  const F = { f0: ['#d9a066', '#c58a50', 'plank'], f1: ['#ffe0ea', '#ffbfd2', 'tile'], f2: ['#a8d8ff', '#8cc7f7', 'dot'], f3: ['#ffe28a', '#f5c242', 'tile'] }[r.floor] || ['#d9a066', '#c58a50', 'plank'];
+  const fp = { plank: '<rect width="32" height="1.5" fill="' + F[1] + '"/><rect x="15" width="1.5" height="12" fill="' + F[1] + '"/>', tile: '<rect width="12" height="12" fill="' + F[1] + '"/><rect x="12" y="12" width="12" height="12" fill="' + F[1] + '"/>', dot: '<circle cx="6" cy="6" r="1.6" fill="' + F[1] + '"/><circle cx="18" cy="18" r="1.6" fill="' + F[1] + '"/>' }[F[2]];
+  const fw = F[2] === 'plank' ? [32, 12] : [24, 24];
+  const sky = { n0: ['#7fd6ff', '#e9fbff'], n1: ['#1e2a5a', '#3b4f9a'], n2: ['#bfe9ff', '#f2fbff'], n3: ['#ffd1e6', '#fff0f7'] }[r.win] || ['#7fd6ff', '#e9fbff'];
+  const stars = r.win === 'n1' ? '<circle class="tw" cx="40" cy="38" r="1.4" fill="#fff"/><circle class="tw" style="--i:2" cx="90" cy="34" r="1.1" fill="#fff"/><circle class="tw" style="--i:4" cx="54" cy="80" r="1.2" fill="#fff"/><circle class="tw" style="--i:6" cx="92" cy="72" r="1.4" fill="#ffe066"/>' : '';
+  const bedC = { b0: ['#b9794a', '#ffffff', '#ff9db5'], b1: ['#ff6aa0', '#ffffff', '#ffc0d8'], b2: ['#ffffff', '#f4fbff', '#8ccaff'], b3: ['#f7b8d4', '#ffffff', '#d97ad6'] }[r.bed] || ['#b9794a', '#fff', '#ff9db5'];
+  const head = r.bed === 'b1' ? '<path d="M256 136s-28-12-28-30a14 14 0 0128-6 14 14 0 0128 6c0 18-28 30-28 30z" fill="' + bedC[0] + '" stroke="#1b1f4b" stroke-opacity=".4"/>'
+    : r.bed === 'b2' ? '<g fill="#fff" stroke="#9cc9ee" stroke-width="1.5"><circle cx="232" cy="114" r="16"/><circle cx="256" cy="102" r="20"/><circle cx="282" cy="114" r="16"/></g>'
+    : '<rect x="214" y="96" width="84" height="40" rx="' + (r.bed === 'b3' ? 14 : 4) + '" fill="' + bedC[0] + '" stroke="#1b1f4b" stroke-opacity=".4"/>';
+  const canopy = r.bed === 'b3' ? '<path d="M206 40h100l-8 16h-84z" fill="#ff9cc4"/><path d="M210 56c-6 40-4 80 4 120l8-2c-6-40-6-80-2-118zM302 56c6 40 4 80-4 120l-8-2c6-40 6-80 2-118z" fill="#ffd1e6" opacity=".9"/><path d="M246 40l5-10 5 7 5-7 5 10z" fill="#ffd23f" stroke="#b8902b" stroke-width=".8"/>' : '';
+  const bx = [14, 40, 66, 94, 120, 146, 174, 200, 226, 254, 280, 306];
+  const light = r.light === 'l1' ? '<path d="M0 6' + bx.map((x, i) => 'L' + x + ' ' + (i % 2 ? 8 : 16)).join('') + 'L320 6" fill="none" stroke="#7a6a8a" stroke-width="1"/>' + bx.map((x, i) => '<circle class="bulb" style="--i:' + i + '" cx="' + x + '" cy="' + ((i % 2 ? 8 : 16) + 4) + '" r="3.4" fill="' + ['#ffd23f', '#ff6aa8', '#7cff6b', '#6fdcff'][i % 4] + '"/>').join('')
+    : r.light === 'l2' ? '<line x1="160" y1="0" x2="160" y2="18" stroke="#b8902b" stroke-width="2"/><ellipse class="glow" cx="160" cy="36" rx="46" ry="24" fill="#fff3b0"/><path d="M134 22h52l-8 18h-36z" fill="#ffd23f" stroke="#b8902b"/><g fill="#9be7ff" stroke="#fff"><path d="M138 40l3 9 3-9z"/><path d="M156 40l4 11 4-11z"/><path d="M176 40l3 9 3-9z"/></g>'
+    : r.light === 'l3' ? '<line x1="160" y1="0" x2="160" y2="16" stroke="#7a6a8a"/><circle class="glow" cx="160" cy="30" r="24" fill="#fff6c7"/>' : '';
+  const pc = k => roomPop === k ? ' class="pop"' : '';
+  return '<svg class="rsvg" viewBox="0 0 320 220" aria-hidden="true"><defs><pattern id="pw" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="' + W[0] + '"/>' + pat + '</pattern><pattern id="pf" width="' + fw[0] + '" height="' + fw[1] + '" patternUnits="userSpaceOnUse"><rect width="' + fw[0] + '" height="' + fw[1] + '" fill="' + F[0] + '"/>' + fp + '</pattern><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + sky[0] + '"/><stop offset="1" stop-color="' + sky[1] + '"/></linearGradient></defs>' +
+    '<g' + pc('wall') + '><rect width="320" height="150" fill="url(#pw)"/></g><rect y="146" width="320" height="6" fill="#fff" opacity=".8"/><g' + pc('floor') + '><rect y="150" width="320" height="70" fill="url(#pf)"/></g>' +
+    '<g' + pc('win') + '><rect x="22" y="22" width="84" height="74" rx="6" fill="#fff" stroke="#1b1f4b" stroke-opacity=".35" stroke-width="2"/><rect x="28" y="28" width="72" height="62" rx="3" fill="url(#sk)"/>' + stars + '<path d="M64 28v62M28 59h72" stroke="#fff" stroke-width="3"/></g>' +
+    '<g' + pc('light') + '>' + light + '</g>' +
+    '<g' + pc('bed') + '>' + canopy + head + '<rect x="210" y="132" width="92" height="22" rx="6" fill="' + bedC[1] + '" stroke="#1b1f4b" stroke-opacity=".3"/><rect x="236" y="138" width="66" height="30" rx="6" fill="' + bedC[2] + '" stroke="#1b1f4b" stroke-opacity=".3"/><rect x="214" y="134" width="22" height="12" rx="5" fill="#fff" stroke="#1b1f4b" stroke-opacity=".25"/><rect x="212" y="166" width="6" height="16" fill="#6b4a3a"/><rect x="294" y="166" width="6" height="16" fill="#6b4a3a"/></g>' +
+    '<ellipse cx="150" cy="198" rx="72" ry="12" fill="#fff" opacity=".35"/></svg>';
+}
+function roomScene(pk) {
+  const r = Object.assign({}, ROOM_DEF, S.room || {});
+  const emo = (slot, id, st) => RM_EMO[id] && RM_EMO[id] !== '🚫' ? '<span class="ri' + (roomPop === slot ? ' pop' : '') + '" style="' + st + '">' + RM_EMO[id] + '</span>' : '';
+  return '<div class="room">' + roomSvg(r) +
+    '<span class="ri rwin' + (roomPop === 'win' ? ' pop' : '') + '" style="left:13%;top:17%;font-size:9cqw">' + RM_EMO[r.win] + '</span>' +
+    (r.light === 'l3' ? '<span class="ri" style="left:46.3%;top:7%;font-size:7cqw">🌙</span>' : '') +
+    emo('plant', r.plant, 'left:1%;bottom:22%;font-size:' + (r.plant === 'g3' ? 16 : 11) + 'cqw') +
+    emo('toy', r.toy, 'left:20%;bottom:4%;font-size:11cqw') +
+    emo('pet', r.pet, 'left:62%;bottom:1%;font-size:11cqw') +
+    '<button type="button" class="rp hop" id="roomHi" aria-label="공주 인사 듣기">' + sprite(pk, 60, true) + '</button>' +
+    '<div class="rgem">' + gemTag(pk) + '<b>' + totalGems() + '</b></div></div>';
+}
+function vRoom() {
+  const pk = pickOf(today()), r = Object.assign({}, ROOM_DEF, S.room || {}), tg = totalGems();
+  const slot = RM.find(x => x[0] === roomSlot) || RM[0], nw = newItems();
+  const nextLock = RM.flatMap(([, , l]) => l).filter(it => it[2].startsWith('g:') && !reqOk(it[2])).sort((a, b) => +a[2].slice(2) - +b[2].slice(2))[0];
+  roomSeenSlot = slot[0];
+  return '<p class="big">' + esc(pk.nm) + '의 방</p><p class="note" style="margin:0 0 10px">보석은 써도 줄지 않아요. 모은 만큼 새 물건이 열려요. 공주를 누르면 인사해요.</p>' +
+    roomScene(pk) +
+    '<section class="box gbank"><div class="gb-top"><span>모은 보석 <b>' + tg + '</b>개</span>' + (nextLock ? '<span class="gb-nx">' + (+nextLock[2].slice(2) - tg) + '개 더 모으면 「' + nextLock[1] + '」</span>' : '<span class="gb-nx">다 열었어요!</span>') + '</div><div class="gb-row">' + PR.map(p => { const lv = plvOf(usesOf(p.id)); return '<div class="gb">' + gemTag(p) + '<b>' + gemsOf(lv) + '</b><small>' + p.nm.replace(' 공주', '') + ' Lv.' + lv + '</small></div>'; }).join('') + '</div></section>' +
+    '<div class="rtabs">' + RM.map(x => '<button type="button" data-rslot="' + x[0] + '" class="' + (x[0] === slot[0] ? 'on' : '') + '">' + x[1] + (x[2].some(it => nw.includes(it[0])) ? '<i class="dot"></i>' : '') + '</button>').join('') + '</div>' +
+    '<div class="ritems">' + slot[2].map(it => { const ok = reqOk(it[2]), on = r[slot[0]] === it[0]; return '<button type="button" class="rit' + (on ? ' on' : '') + (ok ? '' : ' lock') + '" data-ritem="' + slot[0] + ':' + it[0] + '"><span class="re">' + RM_EMO[it[0]] + '</span><b>' + it[1] + '</b><small>' + (on ? '✓ 사용 중' : ok ? '고르기' : '🔒 ' + reqLabel(it[2])) + '</small>' + (nw.includes(it[0]) ? '<em class="new">NEW</em>' : '') + '</button>'; }).join('') + '</div>';
 }
 
 /* ---------- 기록 ---------- */
@@ -469,7 +548,7 @@ function optHtml() {
 }
 
 /* ---------- 렌더 ---------- */
-const VIEWS = { today: vToday, cal: vCal, stamp: vStamp, log: vLog, set: vSet };
+const VIEWS = { today: vToday, cal: vCal, stamp: vStamp, room: vRoom, log: vLog, set: vSet };
 const view = () => { const v = (location.hash || '#today').slice(1); return VIEWS[v] ? v : 'today'; };
 function header() {
   const x = xp(), lv = lvOf(x);
@@ -481,9 +560,16 @@ function header() {
     a.classList.toggle('on', a.dataset.v === view());
     const b = a.querySelector('.n'); if (b) b.remove();
     if (a.dataset.v === 'today' && n) { const s = document.createElement('span'); s.className = 'n'; s.textContent = n; a.appendChild(s); }
+    if (a.dataset.v === 'room') { const k = newItems().length; if (k) { const s = document.createElement('span'); s.className = 'n'; s.textContent = k; a.appendChild(s); } }
   });
 }
-function render() { document.body.dataset.c = S.c; header(); $('#main').innerHTML = VIEWS[view()](); fresh = null; }
+function render() {
+  document.body.dataset.c = S.c; gemSeen = null; roomSeenSlot = null; header(); $('#main').innerHTML = VIEWS[view()](); fresh = null; roomPop = null;
+  let dirty = false;
+  if (gemSeen && view() === 'today') { S.gseen = S.gseen || {}; if (S.gseen[gemSeen[0]] !== gemSeen[1]) { S.gseen[gemSeen[0]] = gemSeen[1]; dirty = true; } }
+  if (roomSeenSlot) { const ids = (RM.find(x => x[0] === roomSeenSlot) || [0, 0, []])[2].filter(it => reqOk(it[2])).map(it => it[0]), seen = S.rseen = S.rseen || []; ids.forEach(id => { if (!seen.includes(id)) { seen.push(id); dirty = true; } }); }
+  if (dirty) PF.save(KEY, JSON.stringify(S));
+}
 function levelCheck() {
   const lv = lvOf(xp());
   if (lv <= (S.seenLv || 1)) return false;
@@ -543,6 +629,14 @@ function onClick(e) {
     const ds = sel || today(); S.pick = S.pick || {}; S.pick[ds] = p.id; const y = scrollY; render(); scrollTo(0, y); save();
     speak([HELLO, p.id === 'me' ? "Let's study together!" : "I'm Princess " + p.en + '!']); return;
   }
+  const rs = e.target.closest('[data-rslot]'); if (rs) { roomSlot = rs.dataset.rslot; const y = scrollY; render(); scrollTo(0, y); return; }
+  const ri = e.target.closest('[data-ritem]');
+  if (ri) {
+    const [slot, idv] = ri.dataset.ritem.split(':'), it = RM.find(x => x[0] === slot)[2].find(x => x[0] === idv);
+    if (!reqOk(it[2])) { const [t, a] = it[2].split(':'); toast(t === 'g' ? '보석 ' + a + '개를 모으면 열려요. 지금 ' + totalGems() + '개!' : reqLabel(it[2]) + '이 되면 열려요. 그 공주랑 공부하면 자라요!'); return; }
+    S.room = Object.assign({}, ROOM_DEF, S.room || {}); if (S.room[slot] === idv) return;
+    S.room[slot] = idv; roomPop = slot; const y = scrollY; render(); scrollTo(0, y); save(); return;
+  }
   const qo = e.target.closest('[data-open]');
   if (qo) { const i = +qo.dataset.open, its = ((S.logs[sel || today()] || {}).items || []), cur = ST.findIndex(x => !its.includes(x[0])); const shown = openStep !== null ? openStep : cur; openStep = shown === i ? -1 : i; const y = scrollY; render(); scrollTo(0, y); return; }
   const stp = e.target.closest('[data-step]');
@@ -558,6 +652,7 @@ function onClick(e) {
     return;
   }
   const idEl = e.target.closest('button[id], a[id]'); const id = idEl ? idEl.id : '';
+  if (id === 'roomHi') { speak([HELLO, 'Welcome to my room!']); idEl.classList.remove('jmp'); void idEl.offsetWidth; idEl.classList.add('jmp'); return; }
   if (id === 'hiBtn') { const ds = sel || today(), p = pickOf(ds); speak([HELLO, rot(HI_EN, ds + p.id)]); return; }
   if (id === 'useOne') { const ds = sel || today(); if (ds > today()) return; const l = S.logs[ds] || newLog(); l.uses = Math.min(3, (+l.uses || 0) + 1); S.logs[ds] = l; if (l.uses >= 3) { setStep(ds, 'sent', true); return; } const y = scrollY; render(); scrollTo(0, y); save(); toast('좋아요! ' + l.uses + '번 썼어요'); return; }
   if (id === 'celeAgain') { celebrate(sel || today(), false); return; }
