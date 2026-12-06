@@ -4,7 +4,7 @@
  */
 (() => {
 'use strict';
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.8.0';
 const SCHEMA = 2;
 const KEY = 'hy-pq';
 const C = window.CONTENT;
@@ -88,7 +88,7 @@ function picOf(t) {
 const picTag = (t, cls) => { const e = picOf(t); return e ? '<span class="' + cls + '" aria-hidden="true">' + e + '</span>' : ''; };
 
 /* ---------- 상태 ---------- */
-const DEF = { schema: SCHEMA, c: 'pixel', dress: '#ff5d9e', hair: '#6b3b2a', start: FIRST, remind: '20:30', weekly: '19:00', rate: 0.8, rep: 3, gap: 1200, pick: {}, logs: {}, weak: {}, room: {}, gseen: {}, rseen: [], seenLv: 1, savedAt: '' };
+const DEF = { schema: SCHEMA, c: 'pixel', dress: '#ff5d9e', hair: '#6b3b2a', hs: 'twin', start: FIRST, remind: '20:30', weekly: '19:00', rate: 0.8, rep: 3, gap: 1200, pick: {}, logs: {}, weak: {}, room: {}, gseen: {}, rseen: [], seenLv: 1, savedAt: '' };
 function migrate(o) {
   if (!o || typeof o !== 'object') return Object.assign({}, DEF);
   const s = Object.assign({}, DEF, o);
@@ -167,12 +167,79 @@ const curMonth = () => { const t = today().slice(0, 7); const ms = C.months.map(
 /* ---------- 그림 ---------- */
 const MAP = ['....c..cc..c....', '....cccaaccc....', '...hhhhhhhhhh...', '..hhhhhhhhhhhh..', '..hhsssssssshh..', '.hhssessssesshh.', '.hhssessssesshh.', '.hhsppssssppshh.', '.hhssssmmsssshh.', '.hhhsssssssshhh.', '.hhh..ssss..hhh.', '.hh.dddwwddd.hh.', '..sdddddddddds..', '..sddddaadddds..', '...dddddddddd...', '..dddDddddDddd..', '.ddDddddddddDdd.', 'dddDddddddddDddd', 'wwwwwwwwwwwwwwww', '....kk....kk....'];
 function shade(h, f) { const n = parseInt(h.slice(1), 16), c = v => Math.round(Math.min(255, v * f)).toString(16).padStart(2, '0'); return '#' + c(n >> 16) + c(n >> 8 & 255) + c(n & 255); }
+/* ---------- 공주 그림 (동화 애니메이션 풍 벡터) ----------
+ * 공주마다 머리 모양·드레스 실루엣·피부색·눈 색·소품이 모두 다르다.
+ * 실제 영화 캐릭터를 따라 그리지 않은, 이 앱만의 공주들이다.
+ * viewBox 0 0 100 125 (예전 도트 그림과 같은 비율이라 화면 배치가 그대로 맞는다)
+ */
+const LOOK = {
+  berry: { skin: '#ffdcc8', eye: '#7a3f22', hs: 'wavy', bang: 'side', sk: 'ball', acc: 'tiara', extra: 'berry' },
+  lemon: { skin: '#ffe6d3', eye: '#2f7fd0', hs: 'bun', bang: 'full', sk: 'tier', acc: 'bow', extra: 'lemon' },
+  mint: { skin: '#e9b98f', eye: '#1f8a5b', hs: 'braid', bang: 'part', sk: 'leaf', acc: 'flowers', extra: '' },
+  grape: { skin: '#9a6444', eye: '#c27a12', hs: 'puffs', bang: 'curl', sk: 'cape', acc: 'stars', extra: 'wand' },
+  cloud: { skin: '#ffe9de', eye: '#7b5cd6', hs: 'bob', bang: 'full', sk: 'cloud', acc: 'band', extra: '' }
+};
+const ME_HS = [['twin', '양 갈래'], ['long', '긴 생머리'], ['bun', '올림 머리'], ['bob', '단발']];
+let sprN = 0;
 function sprite(p, size, happy) {
-  p = p.id === 'me' ? { hair: S.hair, dress: S.dress, acc: '#7cff6b' } : p;
-  const pal = { c: '#ffd23f', a: p.acc, h: p.hair, s: '#ffd9c2', e: '#1b1f4b', p: '#ff9db5', m: happy ? '#d9365e' : '#c0566e', d: p.dress, D: shade(p.dress, 0.78), w: '#fff7fb', k: '#3b2a4a' };
-  const round = S.c === 'book'; let r = '';
-  MAP.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === '.') return; const f = pal[ch]; r += round ? '<circle cx="' + (x + .5) + '" cy="' + (y + .5) + '" r=".62" fill="' + f + '"/>' : '<rect x="' + x + '" y="' + y + '" width="1.02" height="1.02" fill="' + f + '"/>'; }));
-  return '<svg class="spr" width="' + size + '" height="' + Math.round(size * 1.25) + '" viewBox="0 0 16 20" shape-rendering="' + (round ? 'auto' : 'crispEdges') + '" role="img" aria-label="공주">' + r + '</svg>';
+  const me = p.id === 'me';
+  const L = me ? { skin: '#ffdcc6', eye: '#5a3520', hs: S.hs || 'twin', bang: 'full', sk: 'ball', acc: 'tiara', extra: '' } : LOOK[p.id] || LOOK.berry;
+  const H = me ? S.hair : p.hair, D = me ? S.dress : p.dress, A = me ? '#ff8fc8' : p.acc;
+  const Hd = shade(H, 0.72), Dd = shade(D, 0.78), Dl = shade(D, 1.18), sk = L.skin, sd = shade(sk, 0.86);
+  const ol = ' stroke="#2a1d3a" stroke-opacity=".55" stroke-width="1.1" stroke-linejoin="round"';
+  const id = 'pg' + (++sprN);
+  let back = '', front = '', top = '', over = '', skirt = '', under = '';
+  // 머리 (뒤)
+  if (L.hs === 'wavy') back = '<path d="M24 40c-4 18 2 30-2 44 6 4 10 0 12 6 6-2 6-10 10-14h12c4 4 4 12 10 14 2-6 6-2 12-6-4-14 2-26-2-44z" fill="' + H + '"' + ol + '/>';
+  if (L.hs === 'long') back = '<path d="M25 40c-2 22 0 40-1 52h18V70h16v22h18c-1-12 1-30-1-52z" fill="' + H + '"' + ol + '/>';
+  if (L.hs === 'bun') back = '<circle cx="50" cy="13" r="11" fill="' + H + '"' + ol + '/><path d="M40 12q10-5 20 0" stroke="' + Hd + '" stroke-width="1.2" fill="none"/>';
+  if (L.hs === 'braid') back = '<path d="M26 40c-2 10 0 18 2 24h44c2-6 4-14 2-24z" fill="' + H + '"' + ol + '/>';
+  if (L.hs === 'puffs') back = '<circle cx="24" cy="24" r="14" fill="' + H + '"' + ol + '/><circle cx="76" cy="24" r="14" fill="' + H + '"' + ol + '/><path d="M16 20q4-4 8 0M70 18q4-4 8 0M18 30q4-3 8 0M72 30q4-3 8 0" stroke="' + Hd + '" stroke-width="1.2" fill="none"/>';
+  if (L.hs === 'bob') back = '<path d="M24 42c-2 14 0 20 4 24h44c4-4 6-10 4-24z" fill="' + H + '"' + ol + '/>';
+  if (L.hs === 'twin') back = '<path d="M27 46c-10 4-12 18-6 30 4-4 6-2 8 2 3-10 2-22-2-32zM73 46c10 4 12 18 6 30-4-4-6-2-8 2-3-10-2-22 2-32z" fill="' + H + '"' + ol + '/><path d="M24 46l-7-5v10zm0 0l7-5v10zM76 46l-7-5v10zm0 0l7-5v10z" fill="' + A + '" stroke="#2a1d3a" stroke-opacity=".4" stroke-width=".8"/>';
+  // 망토 (포도)
+  if (L.sk === 'cape') under = '<path d="M36 66L16 116q34 8 68 0L64 66z" fill="' + shade(D, 0.62) + '"' + ol + '/>';
+  // 치마
+  if (L.sk === 'ball') skirt = '<path d="M38 80Q26 98 16 114q34 10 68 0Q74 98 62 80z" fill="' + D + '"' + ol + '/><path d="M42 84q-6 14-12 28M58 84q6 14 12 28M50 84v30" stroke="' + Dd + '" stroke-width="1.2" fill="none"/><path d="M18 112q8 4 16 0 8 4 16 0 8 4 16 0 8 4 16 0" stroke="#fff" stroke-opacity=".8" stroke-width="2" fill="none"/>';
+  if (L.sk === 'tier') skirt = '<path d="M36 80h28l4 12H32z" fill="' + D + '"' + ol + '/><path d="M30 91h40l5 12H25z" fill="' + Dl + '"' + ol + '/><path d="M24 102h52l5 12q-31 6-62 0z" fill="' + D + '"' + ol + '/><path d="M32 92q4 3 8 0 4 3 8 0 4 3 8 0 4 3 8 0 4 3 8 0M25 103q5 3 10 0 5 3 10 0 5 3 10 0 5 3 10 0 5 3 10 0" stroke="#fff" stroke-opacity=".85" stroke-width="1.6" fill="none"/>';
+  if (L.sk === 'leaf') skirt = '<path d="M38 80L22 114q28 7 56 0L62 80z" fill="' + D + '"' + ol + '/>' + [24, 33, 42, 51, 60, 69].map(x => '<ellipse cx="' + (x + 4) + '" cy="115" rx="5" ry="3.4" fill="' + Dd + '"' + ol + '/>').join('') + '<path d="M50 84v26M44 86l-6 22M56 86l6 22" stroke="' + Dd + '" stroke-width="1" fill="none"/>';
+  if (L.sk === 'cape') skirt = '<path d="M40 80L30 114q20 5 40 0L60 80z" fill="' + D + '"' + ol + '/>' + [[38, 96], [52, 92], [60, 106], [44, 108], [55, 100]].map(([x, y]) => '<path d="M' + x + ' ' + (y - 2.6) + 'l.9 1.8 2 .3-1.5 1.4.4 2L' + x + ' ' + (y + .5) + 'l-1.8.9.4-2-1.5-1.4 2-.3z" fill="#ffe066"/>').join('');
+  if (L.sk === 'cloud') skirt = '<path d="M38 80Q30 94 24 104h52Q70 94 62 80z" fill="' + D + '"' + ol + '/>' + [[24, 108, 8], [36, 112, 9], [50, 113, 9], [64, 112, 9], [76, 108, 8]].map(([x, y, r]) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#fff"' + ol + '/>').join('');
+  // 몸통·팔·신발
+  const body = '<ellipse cx="42" cy="119" rx="5" ry="3" fill="' + Dd + '"/><ellipse cx="58" cy="119" rx="5" ry="3" fill="' + Dd + '"/>' + skirt +
+    '<rect x="46" y="60" width="8" height="8" fill="' + sd + '"/>' +
+    '<path d="M38 68q12-4 24 0l1 14H37z" fill="' + D + '"' + ol + '/><path d="M43 69q7 6 14 0" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" fill="none"/>' +
+    '<path d="M36 72q-4 10-5 20" stroke="' + sk + '" stroke-width="5.5" stroke-linecap="round"/><path d="M64 72q4 10 5 20" stroke="' + sk + '" stroke-width="5.5" stroke-linecap="round"/>' +
+    '<circle cx="35" cy="71" r="6.5" fill="' + Dl + '"' + ol + '/><circle cx="65" cy="71" r="6.5" fill="' + Dl + '"' + ol + '/>' +
+    '<rect x="37" y="79" width="26" height="4" rx="2" fill="' + A + '"/>';
+  // 얼굴
+  const face = '<ellipse cx="50" cy="42" rx="24" ry="23" fill="' + sk + '"' + ol + '/>' +
+    '<ellipse cx="25.5" cy="45" rx="3" ry="4" fill="' + sk + '"/><ellipse cx="74.5" cy="45" rx="3" ry="4" fill="' + sk + '"/>' +
+    '<ellipse cx="35" cy="53" rx="5" ry="3" fill="#ff8fa8" opacity=".55"/><ellipse cx="65" cy="53" rx="5" ry="3" fill="#ff8fa8" opacity=".55"/>';
+  const eye = x => happy
+    ? '<path d="M' + (x - 5.5) + ' 48q5.5-7 11 0" stroke="#2a1d3a" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M' + (x + (x < 50 ? -5.5 : 5.5)) + ' 48l' + (x < 50 ? -2 : 2) + ' -2" stroke="#2a1d3a" stroke-width="1.6" stroke-linecap="round"/>'
+    : '<ellipse cx="' + x + '" cy="47" rx="5.2" ry="6.6" fill="#fff"/><ellipse cx="' + x + '" cy="47.8" rx="4.4" ry="5.6" fill="' + L.eye + '"/><ellipse cx="' + x + '" cy="48.6" rx="2.4" ry="3.2" fill="#1a1024"/><circle cx="' + (x + 1.7) + '" cy="45" r="1.7" fill="#fff"/><circle cx="' + (x - 1.6) + '" cy="50.6" r=".8" fill="#fff"/>' +
+      '<path d="M' + (x - 5.8) + ' 43.2q5.8-4.6 11.6 0" stroke="#2a1d3a" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M' + (x + (x < 50 ? -5.6 : 5.6)) + ' 43.6l' + (x < 50 ? -2.2 : 2.2) + ' -1.8" stroke="#2a1d3a" stroke-width="1.3" stroke-linecap="round"/>';
+  const brow = '<path d="M36 37q5-2.6 9 0M55 37q4-2.6 9 0" stroke="' + Hd + '" stroke-width="1.4" fill="none" stroke-linecap="round"/>';
+  const mouth = happy ? '<path d="M44.5 55.5q5.5 7.5 11 0z" fill="#c9365b"/><path d="M47 58.6q3 2 6 0" stroke="#ff9db5" stroke-width="1.6" fill="none"/>' : '<path d="M46 56q4 3.4 8 0" stroke="#b8405e" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
+  const nose = '<path d="M49.2 52.4q.8.8 1.6 0" stroke="' + shade(sk, 0.7) + '" stroke-width="1" fill="none" stroke-linecap="round"/>';
+  // 앞머리
+  if (L.bang === 'side') front = '<path d="M26 44Q24 17 50 17q26 0 24 27-4-14-16-18-8 12-32 18z" fill="' + H + '"' + ol + '/><path d="M58 26q6 4 10 12" stroke="' + Hd + '" stroke-width="1.2" fill="none"/>';
+  if (L.bang === 'full') front = '<path d="M26 44Q24 17 50 17q26 0 24 27q-3-9-9-9q-3 5-8 2q-4 5-7 1q-4 5-7-1q-5 4-8-2q-6 0-9 9z" fill="' + H + '"' + ol + '/>';
+  if (L.bang === 'part') front = '<path d="M26 46Q24 17 50 18q26-1 24 28-4-16-22-22l-2-4-2 4Q30 30 26 46z" fill="' + H + '"' + ol + '/>';
+  if (L.bang === 'curl') front = '<path d="M26 42Q24 18 50 18q26 0 24 24-3-6-6-6-2-6-7-5-3-5-8-3-3-4-8-1-5-2-8 3-5-1-7 5-4 1-4 7z" fill="' + H + '"' + ol + '/>';
+  // 땋은 머리(민트): 어깨 위로
+  if (L.hs === 'braid') over += [[69, 58], [70, 66], [71, 74], [72, 82], [73, 90]].map(([x, y]) => '<ellipse cx="' + x + '" cy="' + y + '" rx="5" ry="4.6" fill="' + H + '"' + ol + '/>').join('') + '<path d="M70 95l3 6 3-6z" fill="' + A + '"/>';
+  // 머리 장식
+  if (L.acc === 'tiara') top = '<path d="M38 20l3-9 5 6 4-9 4 9 5-6 3 9q-12-4-24 0z" fill="#ffd23f"' + ol + '/><circle cx="50" cy="13" r="2" fill="' + (me ? D : p.gem) + '"/>';
+  if (L.acc === 'bow') top = '<path d="M50 6l-11-6v12zM50 6l11-6v12z" fill="' + A + '"' + ol + '/><circle cx="50" cy="6" r="2.6" fill="' + shade(A, 0.8) + '"/>';
+  if (L.acc === 'flowers') top = [[30, 24], [38, 18], [47, 15], [56, 16], [65, 20], [71, 27]].map(([x, y], i) => '<circle cx="' + x + '" cy="' + y + '" r="3.6" fill="' + (i % 2 ? '#fff' : A) + '"' + ol + '/><circle cx="' + x + '" cy="' + y + '" r="1.3" fill="#ffd23f"/>').join('');
+  if (L.acc === 'stars') top = [[30, 16], [50, 8], [70, 16]].map(([x, y]) => '<path d="M' + x + ' ' + (y - 4) + 'l1.4 2.8 3.1.5-2.3 2.2.6 3.1L' + x + ' ' + (y + 3.1) + 'l-2.8 1.5.6-3.1-2.3-2.2 3.1-.5z" fill="#ffe066"' + ol + '/>').join('');
+  if (L.acc === 'band') top = '<path d="M28 34q22-22 44 0" stroke="' + A + '" stroke-width="3.4" fill="none" stroke-linecap="round"/><g fill="#fff"' + ol + '><path d="M62 22a4 4 0 017-3 4 4 0 016 4 3 3 0 01-1 6H64a3.6 3.6 0 01-2-7z"/></g>';
+  if (L.extra === 'berry') top += '<g transform="translate(24 30) rotate(-20)"><path d="M0-4q6 0 5 5-2 6-5 7-3-1-5-7-1-5 5-5z" fill="#ff3d6e"' + ol + '/><path d="M-3-4l3 2 3-2-3-2z" fill="#3cc26a"/><circle cx="-1.5" cy="0" r=".6" fill="#ffe066"/><circle cx="1.5" cy="2" r=".6" fill="#ffe066"/></g>';
+  if (L.extra === 'lemon') top += '<g transform="translate(73 30)"><circle r="4.4" fill="#ffe066"' + ol + '/><circle r="3" fill="#fff6b0"/><path d="M0-3v6M-2.6-1.5l5.2 3M-2.6 1.5l5.2-3" stroke="#ffd23f" stroke-width=".7"/></g>';
+  if (L.extra === 'wand') over += '<path d="M69 92L80 70" stroke="#c9952a" stroke-width="2" stroke-linecap="round"/><path d="M80 63l2 4 4.4.6-3.2 3 .8 4.4-4-2.1-4 2.1.8-4.4-3.2-3 4.4-.6z" fill="#ffe066"' + ol + '/>';
+  return '<svg class="spr" width="' + size + '" height="' + Math.round(size * 1.25) + '" viewBox="0 0 100 125" role="img" aria-label="' + (p.nm || '공주') + '">' + back + under + body + face + brow + eye(41) + eye(59) + nose + mouth + front + top + over + '</svg>';
 }
 function stampSvg(c) {
   c = c || S.c;
@@ -455,53 +522,52 @@ let roomSlot = 'wall', roomPop = null, roomSeenSlot = null;
 function reqOk(r) { const [t, a, b] = r.split(':'); return t === 'g' ? totalGems() >= +a : plvOf(usesOf(a)) >= +b; }
 function reqLabel(r) { const [t, a, b] = r.split(':'); if (t === 'g') return '보석 ' + a + '개'; return PR.find(x => x.id === a).nm.replace(' 공주', '') + ' Lv.' + b; }
 const newItems = () => RM.flatMap(([, , list]) => list.filter(it => it[2] !== 'g:0' && reqOk(it[2]) && !(S.rseen || []).includes(it[0])).map(it => it[0]));
-function roomSvg(r) {
+let roomWho = null; /* 방에 서 있는 공주(오늘 고른 공주에서 시작, 이름표를 누르면 바뀜) */
+function roomSvg(r, pk) {
   const W = { w0: ['#dff1ff', '#c4e5ff', 'dot'], w1: ['#ffe1ea', '#ffc3d4', 'stripe'], w2: ['#fff6c9', '#ffe066', 'dot'], w3: ['#dcfaf1', '#b4efdc', 'check'], w4: ['#efe6ff', '#c3a8ff', 'star'], w5: ['#d8efff', '#ffffff', 'cloud'], w6: ['#ffeaf4', '#ff9cc4', 'heart'], w7: ['#fff1d6', '#f2c14e', 'arch'] }[r.wall] || ['#dff1ff', '#c4e5ff', 'dot'];
-  const pat = { dot: '<circle cx="8" cy="8" r="2.2" fill="' + W[1] + '"/>', stripe: '<rect width="8" height="16" fill="' + W[1] + '"/>', check: '<rect width="8" height="8" fill="' + W[1] + '"/><rect x="8" y="8" width="8" height="8" fill="' + W[1] + '"/>', star: '<path d="M8 3l1.5 3.2 3.4.4-2.5 2.3.7 3.4L8 10.6 4.9 12.3l.7-3.4-2.5-2.3 3.4-.4z" fill="' + W[1] + '"/>', cloud: '<ellipse cx="8" cy="10" rx="6" ry="3" fill="#fff"/><circle cx="6" cy="8" r="3" fill="#fff"/><circle cx="10" cy="7.5" r="3.2" fill="#fff"/>', heart: '<path d="M8 12.5s-5-3-5-6.2a2.6 2.6 0 015-1 2.6 2.6 0 015 1c0 3.2-5 6.2-5 6.2z" fill="' + W[1] + '"/>', arch: '<rect x="1" y="0" width="3" height="16" fill="' + W[1] + '" opacity=".55"/><path d="M4 16V8a4 4 0 018 0v8" fill="none" stroke="' + W[1] + '" stroke-width="1.2"/>' }[W[2]];
+  const pat = { dot: '<circle cx="10" cy="10" r="2.6" fill="' + W[1] + '"/>', stripe: '<rect width="10" height="20" fill="' + W[1] + '"/>', check: '<rect width="10" height="10" fill="' + W[1] + '"/><rect x="10" y="10" width="10" height="10" fill="' + W[1] + '"/>', star: '<path d="M10 4l1.8 3.8 4.2.5-3 2.9.8 4.1L10 13.3l-3.8 2 .8-4.1-3-2.9 4.2-.5z" fill="' + W[1] + '"/>', cloud: '<ellipse cx="10" cy="12" rx="7.5" ry="3.6" fill="#fff"/><circle cx="7.5" cy="10" r="3.6" fill="#fff"/><circle cx="12.5" cy="9.4" r="4" fill="#fff"/>', heart: '<path d="M10 15.6s-6.2-3.8-6.2-7.8a3.2 3.2 0 016.2-1.2 3.2 3.2 0 016.2 1.2c0 4-6.2 7.8-6.2 7.8z" fill="' + W[1] + '"/>', arch: '<rect x="1" width="4" height="20" fill="' + W[1] + '" opacity=".55"/><path d="M5 20V10a5 5 0 0110 0v10" fill="none" stroke="' + W[1] + '" stroke-width="1.5"/>' }[W[2]];
   const F = { f0: ['#d9a066', '#c58a50', 'plank'], f1: ['#ffe0ea', '#ffbfd2', 'tile'], f2: ['#a8d8ff', '#8cc7f7', 'dot'], f3: ['#ffe28a', '#f5c242', 'tile'] }[r.floor] || ['#d9a066', '#c58a50', 'plank'];
-  const fp = { plank: '<rect width="32" height="1.5" fill="' + F[1] + '"/><rect x="15" width="1.5" height="12" fill="' + F[1] + '"/>', tile: '<rect width="12" height="12" fill="' + F[1] + '"/><rect x="12" y="12" width="12" height="12" fill="' + F[1] + '"/>', dot: '<circle cx="6" cy="6" r="1.6" fill="' + F[1] + '"/><circle cx="18" cy="18" r="1.6" fill="' + F[1] + '"/>' }[F[2]];
-  const fw = F[2] === 'plank' ? [32, 12] : [24, 24];
+  const fp = { plank: '<rect width="40" height="2" fill="' + F[1] + '"/><rect x="19" width="2" height="16" fill="' + F[1] + '"/>', tile: '<rect width="16" height="16" fill="' + F[1] + '"/><rect x="16" y="16" width="16" height="16" fill="' + F[1] + '"/>', dot: '<circle cx="8" cy="8" r="2" fill="' + F[1] + '"/><circle cx="24" cy="24" r="2" fill="' + F[1] + '"/>' }[F[2]];
+  const fw = F[2] === 'plank' ? [40, 16] : [32, 32];
   const sky = { n0: ['#7fd6ff', '#e9fbff'], n1: ['#1e2a5a', '#3b4f9a'], n2: ['#bfe9ff', '#f2fbff'], n3: ['#ffd1e6', '#fff0f7'] }[r.win] || ['#7fd6ff', '#e9fbff'];
-  const stars = r.win === 'n1' ? '<circle class="tw" cx="40" cy="38" r="1.4" fill="#fff"/><circle class="tw" style="--i:2" cx="90" cy="34" r="1.1" fill="#fff"/><circle class="tw" style="--i:4" cx="54" cy="80" r="1.2" fill="#fff"/><circle class="tw" style="--i:6" cx="92" cy="72" r="1.4" fill="#ffe066"/>' : '';
+  const stars = r.win === 'n1' ? [[52, 82, 1.8], [122, 76, 1.4], [62, 142, 1.5], [126, 136, 1.8]].map(([x, y, s], i) => '<circle class="tw" style="--i:' + i * 2 + '" cx="' + x + '" cy="' + y + '" r="' + s + '" fill="' + (i === 3 ? '#ffe066' : '#fff') + '"/>').join('') : '';
   const bedC = { b0: ['#b9794a', '#ffffff', '#ff9db5'], b1: ['#ff6aa0', '#ffffff', '#ffc0d8'], b2: ['#ffffff', '#f4fbff', '#8ccaff'], b3: ['#f7b8d4', '#ffffff', '#d97ad6'] }[r.bed] || ['#b9794a', '#fff', '#ff9db5'];
-  const head = r.bed === 'b1' ? '<path d="M256 136s-28-12-28-30a14 14 0 0128-6 14 14 0 0128 6c0 18-28 30-28 30z" fill="' + bedC[0] + '" stroke="#1b1f4b" stroke-opacity=".4"/>'
-    : r.bed === 'b2' ? '<g fill="#fff" stroke="#9cc9ee" stroke-width="1.5"><circle cx="232" cy="114" r="16"/><circle cx="256" cy="102" r="20"/><circle cx="282" cy="114" r="16"/></g>'
-    : '<rect x="214" y="96" width="84" height="40" rx="' + (r.bed === 'b3' ? 14 : 4) + '" fill="' + bedC[0] + '" stroke="#1b1f4b" stroke-opacity=".4"/>';
-  const canopy = r.bed === 'b3' ? '<path d="M206 40h100l-8 16h-84z" fill="#ff9cc4"/><path d="M210 56c-6 40-4 80 4 120l8-2c-6-40-6-80-2-118zM302 56c6 40 4 80-4 120l-8-2c6-40 6-80 2-118z" fill="#ffd1e6" opacity=".9"/><path d="M246 40l5-10 5 7 5-7 5 10z" fill="#ffd23f" stroke="#b8902b" stroke-width=".8"/>' : '';
-  const bx = [14, 40, 66, 94, 120, 146, 174, 200, 226, 254, 280, 306];
-  const light = r.light === 'l1' ? '<path d="M0 6' + bx.map((x, i) => 'L' + x + ' ' + (i % 2 ? 8 : 16)).join('') + 'L320 6" fill="none" stroke="#7a6a8a" stroke-width="1"/>' + bx.map((x, i) => '<circle class="bulb" style="--i:' + i + '" cx="' + x + '" cy="' + ((i % 2 ? 8 : 16) + 4) + '" r="3.4" fill="' + ['#ffd23f', '#ff6aa8', '#7cff6b', '#6fdcff'][i % 4] + '"/>').join('')
-    : r.light === 'l2' ? '<line x1="160" y1="0" x2="160" y2="18" stroke="#b8902b" stroke-width="2"/><ellipse class="glow" cx="160" cy="36" rx="46" ry="24" fill="#fff3b0"/><path d="M134 22h52l-8 18h-36z" fill="#ffd23f" stroke="#b8902b"/><g fill="#9be7ff" stroke="#fff"><path d="M138 40l3 9 3-9z"/><path d="M156 40l4 11 4-11z"/><path d="M176 40l3 9 3-9z"/></g>'
-    : r.light === 'l3' ? '<line x1="160" y1="0" x2="160" y2="16" stroke="#7a6a8a"/><circle class="glow" cx="160" cy="30" r="24" fill="#fff6c7"/>' : '';
+  const ol = ' stroke="#1b1f4b" stroke-opacity=".35" stroke-width="1.5"';
+  const head = r.bed === 'b1' ? '<path d="M286 272s-36-16-36-38a18 18 0 0136-7 18 18 0 0136 7c0 22-36 38-36 38z" fill="' + bedC[0] + '"' + ol + '/>'
+    : r.bed === 'b2' ? '<g fill="#fff" stroke="#9cc9ee" stroke-width="2"><circle cx="256" cy="252" r="20"/><circle cx="288" cy="236" r="26"/><circle cx="322" cy="252" r="20"/></g>'
+    : '<rect x="232" y="214" width="112" height="60" rx="' + (r.bed === 'b3' ? 18 : 6) + '" fill="' + bedC[0] + '"' + ol + '/>';
+  const canopy = r.bed === 'b3' ? '<path d="M222 150h132l-10 20H232z" fill="#ff9cc4"' + ol + '/><path d="M228 170c-8 50-6 100 6 150l10-3c-8-50-8-100-4-147zM348 170c8 50 6 100-6 150l-10-3c8-50 8-100 4-147z" fill="#ffd1e6" opacity=".95"/><path d="M276 150l6-12 6 9 6-9 6 12z" fill="#ffd23f" stroke="#b8902b"/>' : '';
+  const bx = [16, 46, 76, 106, 136, 166, 196, 226, 256, 286, 316, 346];
+  const light = r.light === 'l1' ? '<path d="M0 8' + bx.map((x, i) => 'L' + x + ' ' + (i % 2 ? 10 : 22)).join('') + 'L360 8" fill="none" stroke="#7a6a8a" stroke-width="1.2"/>' + bx.map((x, i) => '<circle class="bulb" style="--i:' + i + '" cx="' + x + '" cy="' + ((i % 2 ? 10 : 22) + 5) + '" r="4.4" fill="' + ['#ffd23f', '#ff6aa8', '#7cff6b', '#6fdcff'][i % 4] + '"/>').join('')
+    : r.light === 'l2' ? '<line x1="186" y1="-700" x2="186" y2="24" stroke="#b8902b" stroke-width="2.5"/><ellipse class="glow" cx="186" cy="48" rx="60" ry="30" fill="#fff3b0"/><path d="M152 28h68l-10 24h-48z" fill="#ffd23f" stroke="#b8902b" stroke-width="1.5"/><g fill="#9be7ff" stroke="#fff"><path d="M158 52l4 12 4-12z"/><path d="M182 52l4 14 4-14z"/><path d="M206 52l4 12 4-12z"/></g>'
+    : r.light === 'l3' ? '<line x1="186" y1="-700" x2="186" y2="24" stroke="#7a6a8a" stroke-width="1.5"/><circle class="glow" cx="186" cy="44" r="30" fill="#fff6c7"/><text x="186" y="58" font-size="34" text-anchor="middle">🌙</text>' : '';
   const pc = k => roomPop === k ? ' class="pop"' : '';
-  return '<svg class="rsvg" viewBox="0 0 320 220" aria-hidden="true"><defs><pattern id="pw" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="' + W[0] + '"/>' + pat + '</pattern><pattern id="pf" width="' + fw[0] + '" height="' + fw[1] + '" patternUnits="userSpaceOnUse"><rect width="' + fw[0] + '" height="' + fw[1] + '" fill="' + F[0] + '"/>' + fp + '</pattern><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + sky[0] + '"/><stop offset="1" stop-color="' + sky[1] + '"/></linearGradient></defs>' +
-    '<g' + pc('wall') + '><rect width="320" height="150" fill="url(#pw)"/></g><rect y="146" width="320" height="6" fill="#fff" opacity=".8"/><g' + pc('floor') + '><rect y="150" width="320" height="70" fill="url(#pf)"/></g>' +
-    '<g' + pc('win') + '><rect x="22" y="22" width="84" height="74" rx="6" fill="#fff" stroke="#1b1f4b" stroke-opacity=".35" stroke-width="2"/><rect x="28" y="28" width="72" height="62" rx="3" fill="url(#sk)"/>' + stars + '<path d="M64 28v62M28 59h72" stroke="#fff" stroke-width="3"/></g>' +
+  const em = (k, ch, x, y, s) => ch && ch !== '🚫' ? '<g' + pc(k) + '><text x="' + x + '" y="' + y + '" font-size="' + s + '" text-anchor="middle" class="rem">' + ch + '</text></g>' : '';
+  const pr = sprite(pk, 128, true).replace('<svg class="spr"', '<svg class="spr" x="124" y="232"');
+  return '<svg class="rsvg" viewBox="0 0 360 440" preserveAspectRatio="xMidYMax meet" overflow="visible" aria-hidden="true"><defs><pattern id="pw" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="' + W[0] + '"/>' + pat + '</pattern><pattern id="pf" width="' + fw[0] + '" height="' + fw[1] + '" patternUnits="userSpaceOnUse"><rect width="' + fw[0] + '" height="' + fw[1] + '" fill="' + F[0] + '"/>' + fp + '</pattern><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + sky[0] + '"/><stop offset="1" stop-color="' + sky[1] + '"/></linearGradient><radialGradient id="shd"><stop offset="0" stop-color="#1b1f4b" stop-opacity=".22"/><stop offset="1" stop-color="#1b1f4b" stop-opacity="0"/></radialGradient></defs>' +
+    '<g' + pc('wall') + '><rect x="-500" y="-700" width="1360" height="1000" fill="url(#pw)"/></g><rect x="-500" y="294" width="1360" height="10" fill="#fff" opacity=".85"/><g' + pc('floor') + '><rect x="-500" y="302" width="1360" height="400" fill="url(#pf)"/></g>' +
+    '<g' + pc('win') + '><rect x="30" y="62" width="120" height="104" rx="8" fill="#fff"' + ol + '/><rect x="38" y="70" width="104" height="88" rx="4" fill="url(#sk)"/>' + stars + '<text x="90" y="128" font-size="40" text-anchor="middle" class="rem">' + RM_EMO[r.win] + '</text><path d="M90 70v88M38 114h104" stroke="#fff" stroke-width="4"/><path d="M30 166h120l6 10H24z" fill="#fff"' + ol + '/></g>' +
     '<g' + pc('light') + '>' + light + '</g>' +
-    '<g' + pc('bed') + '>' + canopy + head + '<rect x="210" y="132" width="92" height="22" rx="6" fill="' + bedC[1] + '" stroke="#1b1f4b" stroke-opacity=".3"/><rect x="236" y="138" width="66" height="30" rx="6" fill="' + bedC[2] + '" stroke="#1b1f4b" stroke-opacity=".3"/><rect x="214" y="134" width="22" height="12" rx="5" fill="#fff" stroke="#1b1f4b" stroke-opacity=".25"/><rect x="212" y="166" width="6" height="16" fill="#6b4a3a"/><rect x="294" y="166" width="6" height="16" fill="#6b4a3a"/></g>' +
-    '<ellipse cx="150" cy="198" rx="72" ry="12" fill="#fff" opacity=".35"/></svg>';
-}
-function roomScene(pk) {
-  const r = Object.assign({}, ROOM_DEF, S.room || {});
-  const emo = (slot, id, st) => RM_EMO[id] && RM_EMO[id] !== '🚫' ? '<span class="ri' + (roomPop === slot ? ' pop' : '') + '" style="' + st + '">' + RM_EMO[id] + '</span>' : '';
-  return '<div class="room">' + roomSvg(r) +
-    '<span class="ri rwin' + (roomPop === 'win' ? ' pop' : '') + '" style="left:13%;top:17%;font-size:9cqw">' + RM_EMO[r.win] + '</span>' +
-    (r.light === 'l3' ? '<span class="ri" style="left:46.3%;top:7%;font-size:7cqw">🌙</span>' : '') +
-    emo('plant', r.plant, 'left:1%;bottom:22%;font-size:' + (r.plant === 'g3' ? 16 : 11) + 'cqw') +
-    emo('toy', r.toy, 'left:20%;bottom:4%;font-size:11cqw') +
-    emo('pet', r.pet, 'left:62%;bottom:1%;font-size:11cqw') +
-    '<button type="button" class="rp hop" id="roomHi" aria-label="공주 인사 듣기">' + sprite(pk, 60, true) + '</button>' +
-    '<div class="rgem">' + gemTag(pk) + '<b>' + totalGems() + '</b></div></div>';
+    em('plant', RM_EMO[r.plant], 40, r.plant === 'g3' ? 304 : 300, r.plant === 'g3' ? 78 : 56) +
+    '<g' + pc('bed') + '>' + canopy + head + '<rect x="226" y="268" width="124" height="30" rx="8" fill="' + bedC[1] + '"' + ol + '/><rect x="262" y="276" width="88" height="40" rx="8" fill="' + bedC[2] + '"' + ol + '/><rect x="232" y="270" width="30" height="16" rx="7" fill="#fff"' + ol + '/><rect x="230" y="312" width="8" height="22" fill="#6b4a3a"/><rect x="338" y="312" width="8" height="22" fill="#6b4a3a"/></g>' +
+    '<ellipse cx="188" cy="392" rx="120" ry="24" fill="#fff" opacity=".35"/><ellipse cx="188" cy="390" rx="46" ry="9" fill="url(#shd)"/>' +
+    '<g class="rpr" data-roomhi="1">' + pr + '</g>' +
+    em('toy', RM_EMO[r.toy], 66, 404, 56) + em('pet', RM_EMO[r.pet], 304, 408, 56) + '</svg>';
 }
 function vRoom() {
-  const pk = pickOf(today()), r = Object.assign({}, ROOM_DEF, S.room || {}), tg = totalGems();
+  if (!roomWho) roomWho = pickOf(today()).id;
+  const pk = PR.find(p => p.id === roomWho) || PR[0], r = Object.assign({}, ROOM_DEF, S.room || {}), tg = totalGems();
   const slot = RM.find(x => x[0] === roomSlot) || RM[0], nw = newItems();
   const nextLock = RM.flatMap(([, , l]) => l).filter(it => it[2].startsWith('g:') && !reqOk(it[2])).sort((a, b) => +a[2].slice(2) - +b[2].slice(2))[0];
+  const prog = it => { const [t, a, b] = it[2].split(':'); const have = t === 'g' ? tg : plvOf(usesOf(a)), need = t === 'g' ? +a : +b; return Math.min(100, Math.round(have / need * 100)); };
   roomSeenSlot = slot[0];
-  return '<p class="big">' + esc(pk.nm) + '의 방</p><p class="note" style="margin:0 0 10px">보석은 써도 줄지 않아요. 모은 만큼 새 물건이 열려요. 공주를 누르면 인사해요.</p>' +
-    roomScene(pk) +
-    '<section class="box gbank"><div class="gb-top"><span>모은 보석 <b>' + tg + '</b>개</span>' + (nextLock ? '<span class="gb-nx">' + (+nextLock[2].slice(2) - tg) + '개 더 모으면 「' + nextLock[1] + '」</span>' : '<span class="gb-nx">다 열었어요!</span>') + '</div><div class="gb-row">' + PR.map(p => { const lv = plvOf(usesOf(p.id)); return '<div class="gb">' + gemTag(p) + '<b>' + gemsOf(lv) + '</b><small>' + p.nm.replace(' 공주', '') + ' Lv.' + lv + '</small></div>'; }).join('') + '</div></section>' +
-    '<div class="rtabs">' + RM.map(x => '<button type="button" data-rslot="' + x[0] + '" class="' + (x[0] === slot[0] ? 'on' : '') + '">' + x[1] + (x[2].some(it => nw.includes(it[0])) ? '<i class="dot"></i>' : '') + '</button>').join('') + '</div>' +
-    '<div class="ritems">' + slot[2].map(it => { const ok = reqOk(it[2]), on = r[slot[0]] === it[0]; return '<button type="button" class="rit' + (on ? ' on' : '') + (ok ? '' : ' lock') + '" data-ritem="' + slot[0] + ':' + it[0] + '"><span class="re">' + RM_EMO[it[0]] + '</span><b>' + it[1] + '</b><small>' + (on ? '✓ 사용 중' : ok ? '고르기' : '🔒 ' + reqLabel(it[2])) + '</small>' + (nw.includes(it[0]) ? '<em class="new">NEW</em>' : '') + '</button>'; }).join('') + '</div>';
+  return '<div class="rfull"><div class="rscene">' + roomSvg(r, pk) +
+    '<button type="button" class="rwho" id="roomWho" aria-label="방에 있는 공주 바꾸기">' + esc(pk.nm) + '의 방 <span>⇄</span></button>' +
+    '<div class="rgem">' + gemTag(pk) + '<b>' + tg + '</b></div>' +
+    '<p class="rtip">공주를 누르면 인사해요</p></div>' +
+    '<div class="rtray"><div class="rgoal">' + (nextLock ? '<span>보석 <b>' + tg + '</b> / ' + nextLock[2].slice(2) + ' · 다음 「' + nextLock[1] + '」</span><i class="rbar"><i style="width:' + prog(nextLock) + '%"></i></i>' : '<span>보석 <b>' + tg + '</b>개 · 보석으로 여는 물건은 다 열었어요!</span>') + '</div>' +
+    '<div class="rcats">' + RM.map(x => '<button type="button" data-rslot="' + x[0] + '" class="' + (x[0] === slot[0] ? 'on' : '') + '"><span class="ce">' + (RM_EMO[r[x[0]]] === '🚫' ? RM_EMO[x[2][1][0]] : RM_EMO[r[x[0]]]) + '</span>' + x[1] + (x[2].some(it => nw.includes(it[0])) ? '<i class="dot"></i>' : '') + '</button>').join('') + '</div>' +
+    '<div class="rgrid">' + slot[2].map(it => { const ok = reqOk(it[2]), on = r[slot[0]] === it[0]; return '<button type="button" class="rit' + (on ? ' on' : '') + (ok ? '' : ' lock') + '" data-ritem="' + slot[0] + ':' + it[0] + '" aria-label="' + it[1] + (ok ? '' : ' 잠김') + '"><span class="re">' + RM_EMO[it[0]] + '</span><b>' + it[1] + '</b>' + (on ? '<i class="chk">✓</i>' : '') + (ok ? '' : '<small>🔒 ' + reqLabel(it[2]) + '</small><i class="rbar"><i style="width:' + prog(it) + '%"></i></i>') + (nw.includes(it[0]) ? '<em class="new">NEW</em>' : '') + '</button>'; }).join('') + '</div></div></div>';
 }
 
 /* ---------- 기록 ---------- */
@@ -526,7 +592,7 @@ const CON = [['pixel', '픽셀 공주 퀘스트', '밝은 8비트 게임', '#e8f
 const DR = ['#ff5d9e', '#ff4f4f', '#ffb02e', '#ffe066', '#5fe0c0', '#5aa9ff', '#b28dff', '#fff7fb'], HR = ['#6b3b2a', '#2b2b3a', '#e8b23a', '#c8562f', '#8a5cf6'];
 function vSet() {
   return sec('화면 컨셉', '', '<section class="box"><div class="themes">' + CON.map(c => '<button type="button" class="pv' + (S.c === c[0] ? ' on' : '') + '" data-con="' + c[0] + '"><span class="sw" style="background:' + c[3] + '"><span style="width:38px;height:38px;display:block">' + stampSvg(c[0]) + '</span></span><b>' + c[1] + '</b><span style="color:var(--dim)">' + c[2] + '</span></button>').join('') + '</div></section>') +
-    sec('하윤 공주 꾸미기', '', '<section class="box"><div style="display:flex;gap:14px;align-items:center;margin-bottom:10px"><div class="hop">' + sprite(PR[0], 64, true) + '</div><p class="note" style="margin:0">드레스랑 머리 색은 하윤이가 직접 고르게 해 주세요.</p></div><span class="fl">드레스</span><div class="sws">' + DR.map(c => '<button type="button" class="sw2' + (S.dress === c ? ' on' : '') + '" data-dress="' + c + '" style="background:' + c + '" aria-label="드레스 색"></button>').join('') + '</div><span class="fl">머리</span><div class="sws">' + HR.map(c => '<button type="button" class="sw2' + (S.hair === c ? ' on' : '') + '" data-hair="' + c + '" style="background:' + c + '" aria-label="머리 색"></button>').join('') + '</div></section>') +
+    sec('하윤 공주 꾸미기', '', '<section class="box"><div style="display:flex;gap:14px;align-items:center;margin-bottom:10px"><div class="hop">' + sprite(PR[0], 64, true) + '</div><p class="note" style="margin:0">드레스, 머리 모양, 머리 색은 하윤이가 직접 고르게 해 주세요.</p></div><span class="fl">드레스</span><div class="sws">' + DR.map(c => '<button type="button" class="sw2' + (S.dress === c ? ' on' : '') + '" data-dress="' + c + '" style="background:' + c + '" aria-label="드레스 색"></button>').join('') + '</div><span class="fl">머리 모양</span><div class="sws">' + ME_HS.map(([k, n]) => '<button type="button" class="hsb' + ((S.hs || 'twin') === k ? ' on' : '') + '" data-hs="' + k + '">' + n + '</button>').join('') + '</div><span class="fl">머리 색</span><div class="sws">' + HR.map(c => '<button type="button" class="sw2' + (S.hair === c ? ' on' : '') + '" data-hair="' + c + '" style="background:' + c + '" aria-label="머리 색"></button>').join('') + '</div></section>') +
     sec('알림', PF.native ? '앱 알림' : '화면 알림', '<form class="box" id="setf"><label class="fl" for="rt">매일 알림 (그날 도장이 없을 때)</label><input type="time" id="rt" value="' + esc(S.remind) + '"><label class="fl" for="wt">일요일 마감 알림 (안 한 날이 있을 때)</label><input type="time" id="wt" value="' + esc(S.weekly) + '"><button class="btn" type="submit">알림 저장</button>' +
       '<p class="note">' + (PF.native ? '도장을 받은 날은 그날 알림이 자동으로 빠져요.' : '웹 버전은 열려 있을 때만 화면 알림이 떠요. 닫혀 있을 때도 알림을 받으려면 아래 캘린더 알림을 추가하세요.') + '</p>' +
       (PF.native ? '' : '<div class="tips" style="margin-top:6px"><b>아이폰 캘린더 알림</b><p style="margin:4px 0 8px">눌러서 캘린더에 추가하면 매일 정한 시각과 일요일 19:00에 알림이 와요. 도장을 받은 날도 알림은 오니 그날은 넘기시면 돼요.</p><div class="seg3" style="grid-template-columns:repeat(5,minmax(0,1fr))">' + ['19:30', '20:00', '20:30', '21:00', '21:30'].map(t => '<a class="ics" target="_blank" rel="noopener" href="' + ICS + 'daily-' + t.replace(':', '') + '.ics" style="display:grid;place-items:center;min-height:44px;font-weight:700;font-size:14px;text-decoration:none;color:var(--ink);border-left:2px solid var(--line)">' + t + '</a>').join('') + '</div></div>') +
@@ -564,7 +630,7 @@ function header() {
   });
 }
 function render() {
-  document.body.dataset.c = S.c; gemSeen = null; roomSeenSlot = null; header(); $('#main').innerHTML = VIEWS[view()](); fresh = null; roomPop = null;
+  document.body.dataset.c = S.c; document.body.dataset.v = view(); gemSeen = null; roomSeenSlot = null; header(); $('#main').innerHTML = VIEWS[view()](); fresh = null; roomPop = null;
   let dirty = false;
   if (gemSeen && view() === 'today') { S.gseen = S.gseen || {}; if (S.gseen[gemSeen[0]] !== gemSeen[1]) { S.gseen[gemSeen[0]] = gemSeen[1]; dirty = true; } }
   if (roomSeenSlot) { const ids = (RM.find(x => x[0] === roomSeenSlot) || [0, 0, []])[2].filter(it => reqOk(it[2])).map(it => it[0]), seen = S.rseen = S.rseen || []; ids.forEach(id => { if (!seen.includes(id)) { seen.push(id); dirty = true; } }); }
@@ -622,6 +688,7 @@ function onClick(e) {
   const mo = e.target.closest('[data-mon]'); if (mo) { mon = mo.dataset.mon; render(); return; }
   const c = e.target.closest('[data-con]'); if (c) { S.c = c.dataset.con; render(); save(); return; }
   const dr = e.target.closest('[data-dress]'); if (dr) { S.dress = dr.dataset.dress; render(); save(); return; }
+  const hs = e.target.closest('[data-hs]'); if (hs) { S.hs = hs.dataset.hs; render(); save(); return; }
   const hr = e.target.closest('[data-hair]'); if (hr) { S.hair = hr.dataset.hair; render(); save(); return; }
   const pkb = e.target.closest('[data-pick]');
   if (pkb) {
@@ -629,13 +696,15 @@ function onClick(e) {
     const ds = sel || today(); S.pick = S.pick || {}; S.pick[ds] = p.id; const y = scrollY; render(); scrollTo(0, y); save();
     speak([HELLO, p.id === 'me' ? "Let's study together!" : "I'm Princess " + p.en + '!']); return;
   }
-  const rs = e.target.closest('[data-rslot]'); if (rs) { roomSlot = rs.dataset.rslot; const y = scrollY; render(); scrollTo(0, y); return; }
+  const rh = e.target.closest('[data-roomhi]');
+  if (rh) { const p = PR.find(x => x.id === roomWho) || PR[0]; speak([HELLO, 'Welcome to my room!']); rh.classList.remove('jmp'); void rh.getBBox(); requestAnimationFrame(() => rh.classList.add('jmp')); return; }
+  const rs = e.target.closest('[data-rslot]'); if (rs) { roomSlot = rs.dataset.rslot; const sx = ($('.rcats') || {}).scrollLeft || 0; render(); const c = $('.rcats'); if (c) c.scrollLeft = sx; return; }
   const ri = e.target.closest('[data-ritem]');
   if (ri) {
     const [slot, idv] = ri.dataset.ritem.split(':'), it = RM.find(x => x[0] === slot)[2].find(x => x[0] === idv);
     if (!reqOk(it[2])) { const [t, a] = it[2].split(':'); toast(t === 'g' ? '보석 ' + a + '개를 모으면 열려요. 지금 ' + totalGems() + '개!' : reqLabel(it[2]) + '이 되면 열려요. 그 공주랑 공부하면 자라요!'); return; }
     S.room = Object.assign({}, ROOM_DEF, S.room || {}); if (S.room[slot] === idv) return;
-    S.room[slot] = idv; roomPop = slot; const y = scrollY; render(); scrollTo(0, y); save(); return;
+    S.room[slot] = idv; roomPop = slot; const sx = ($('.rcats') || {}).scrollLeft || 0; render(); const c = $('.rcats'); if (c) c.scrollLeft = sx; save(); return;
   }
   const qo = e.target.closest('[data-open]');
   if (qo) { const i = +qo.dataset.open, its = ((S.logs[sel || today()] || {}).items || []), cur = ST.findIndex(x => !its.includes(x[0])); const shown = openStep !== null ? openStep : cur; openStep = shown === i ? -1 : i; const y = scrollY; render(); scrollTo(0, y); return; }
@@ -652,7 +721,7 @@ function onClick(e) {
     return;
   }
   const idEl = e.target.closest('button[id], a[id]'); const id = idEl ? idEl.id : '';
-  if (id === 'roomHi') { speak([HELLO, 'Welcome to my room!']); idEl.classList.remove('jmp'); void idEl.offsetWidth; idEl.classList.add('jmp'); return; }
+  if (id === 'roomWho') { const i = PR.findIndex(p => p.id === roomWho); roomWho = PR[(i + 1) % PR.length].id; render(); const p = PR.find(x => x.id === roomWho); speak([HELLO, p.id === 'me' ? 'This is my room!' : "I'm Princess " + p.en + '!']); return; }
   if (id === 'hiBtn') { const ds = sel || today(), p = pickOf(ds); speak([HELLO, rot(HI_EN, ds + p.id)]); return; }
   if (id === 'useOne') { const ds = sel || today(); if (ds > today()) return; const l = S.logs[ds] || newLog(); l.uses = Math.min(3, (+l.uses || 0) + 1); S.logs[ds] = l; if (l.uses >= 3) { setStep(ds, 'sent', true); return; } const y = scrollY; render(); scrollTo(0, y); save(); toast('좋아요! ' + l.uses + '번 썼어요'); return; }
   if (id === 'celeAgain') { celebrate(sel || today(), false); return; }
