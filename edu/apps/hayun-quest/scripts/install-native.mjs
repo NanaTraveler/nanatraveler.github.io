@@ -30,23 +30,35 @@ if (Number.isInteger(vCode) && vCode > 0) {
   console.log(`버전: versionCode=${vCode} versionName=${vName || '-'}`);
 }
 
-// 릴리즈 서명 (GitHub Secrets 등록 시)
-if (process.env.KEYSTORE_FILE && process.env.KEYSTORE_PASSWORD && process.env.KEY_ALIAS && process.env.KEY_PASSWORD && !g.includes('signingConfigs')) {
-  const sc = `    signingConfigs {
+// 서명: 저장소의 고정 키(android-src/debug.keystore)를 빌드 설정에 직접 지정한다.
+// (기본 위치 ~/.android/debug.keystore 는 CI 환경에 따라 무시될 수 있어서, 매번 같은 키로 서명되게 못 박는다)
+const ks = 'file("${rootDir}/../android-src/debug.keystore")';
+const rel = process.env.KEYSTORE_FILE && process.env.KEYSTORE_PASSWORD && process.env.KEY_ALIAS && process.env.KEY_PASSWORD;
+if (!g.includes('hayun-signing')) {
+  const block = `    // hayun-signing
+    signingConfigs {
+        debug {
+            storeFile ${ks}
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }${rel ? `
         release {
             storeFile file(System.getenv("KEYSTORE_FILE"))
             storePassword System.getenv("KEYSTORE_PASSWORD")
             keyAlias System.getenv("KEY_ALIAS")
             keyPassword System.getenv("KEY_PASSWORD")
-        }
+        }` : ''}
     }
-    buildTypes {`;
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }`;
   const bi = g.indexOf('    buildTypes {');
-  if (bi >= 0) {
-    const head = g.slice(0, bi), tail = g.slice(bi + '    buildTypes {'.length);
-    g = head + sc + tail.replace(/(release\s*\{)/, '$1\n            signingConfig signingConfigs.release');
-    console.log('릴리즈 서명 설정 완료');
-  }
+  if (bi < 0) throw new Error('build.gradle 에서 buildTypes 를 못 찾았어요');
+  g = g.slice(0, bi) + block + g.slice(bi + '    buildTypes {'.length);
+  if (rel) g = g.replace(/(\n\s*release\s*\{)(?![\s\S]*storeFile)/, '$1\n            signingConfig signingConfigs.release');
+  console.log('서명 설정 완료' + (rel ? ' (릴리즈 키 포함)' : ' (고정 디버그 키)'));
 }
 writeFileSync(gPath, g);
 console.log('네이티브 설정 완료');
