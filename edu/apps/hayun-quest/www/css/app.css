@@ -270,3 +270,27 @@ a.wc:active{transform:scale(.97)}
 #app{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 html{-webkit-text-size-adjust:100%}
 input,textarea,select{font-size:16px}
+
+/* v1.3 공주 고르기, 단어 카드 공부 */
+.pick{grid-column:1/-1;margin-top:4px}
+.prow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.pp{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 4px;border:2px solid var(--line);background:var(--panel);border-radius:calc(var(--r)/2 + 8px);cursor:pointer;font-size:11px;color:var(--ink);min-height:64px}
+.pp.on{border-color:var(--hot);background:var(--soft);box-shadow:0 0 0 2px var(--hot)}
+.pp.lock .spr{filter:brightness(0) opacity(.22)}
+.pp.lock span{color:var(--dim)}
+.pp span{white-space:nowrap}
+dialog.deck{max-height:92vh;overflow:auto}
+.dk-top{display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px}
+.dk-who{display:flex;align-items:center;gap:8px;font-weight:800}
+.dk-n{font-weight:900;font-variant-numeric:tabular-nums}
+.fc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;min-height:230px;margin-top:10px;border:var(--bd);background:var(--wc);border-radius:var(--r);cursor:pointer;color:var(--ink);position:relative;box-shadow:var(--sh)}
+body[data-c=book] .fc,body[data-c=sky] .fc{border-radius:24px}
+.fc:active{transform:scale(.98)}
+.fc-en{font-size:clamp(40px,13vw,60px);font-weight:900;color:var(--word);line-height:1.05;text-align:center;padding:0 10px}
+.fc-ko{font-size:22px;font-weight:700}
+.fc-tip{font-size:14px;color:var(--dim)}
+.tag-new,.tag-old{position:absolute;top:10px;left:10px;font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px}
+.tag-new{background:var(--hot);color:#fff}
+.tag-old{background:var(--soft);color:var(--dim)}
+.dk-end{text-align:center;padding:10px 0}
+.dk-end .hop{display:inline-block}

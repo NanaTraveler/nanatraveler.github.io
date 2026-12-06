@@ -51,17 +51,18 @@ window.Platform = (() => {
 
   /* ---- 발음 ---- */
   const canSpeak = () => !!((native && P.TextToSpeech) || ctts || window.speechSynthesis);
-  async function speak(list, rate) {
+  async function speak(list, rate, pitch) {
+    pitch = pitch || 1;
     if (typeof list === 'string') list = [list];
     rate = rate || 0.8;
     if (native && P.TextToSpeech) {
       for (const text of list) {
-        try { await P.TextToSpeech.speak({ text, lang: 'en-US', rate, pitch: 1.0, volume: 1.0, category: 'ambient' }); } catch (e) { return false; }
+        try { await P.TextToSpeech.speak({ text, lang: 'en-US', rate, pitch, volume: 1.0, category: 'ambient' }); } catch (e) { return false; }
       }
       return true;
     }
     if (ctts) {
-      try { await ctts.speak(list.map(t => ({ text: t, language: 'en', rate })), { language: 'en', rate }); return true; } catch (e) { return false; }
+      try { await ctts.speak(list.map(t => ({ text: t, language: 'en', rate, voice: pitch > 1.1 ? 'airy' : 'buttery' })), { language: 'en', rate }); return true; } catch (e) { return false; }
     }
     if (window.speechSynthesis) {
       if (!voice) pickVoice();
@@ -72,7 +73,7 @@ window.Platform = (() => {
           if (speechSynthesis.paused) speechSynthesis.resume();
           list.forEach((t, i) => {
             const u = new SpeechSynthesisUtterance(t);
-            u.lang = voice ? voice.lang : 'en-US'; u.rate = rate; u.pitch = 1; u.volume = 1; if (voice) u.voice = voice;
+            u.lang = voice ? voice.lang : 'en-US'; u.rate = rate; u.pitch = pitch; u.volume = 1; if (voice) u.voice = voice;
             if (i === list.length - 1) { u.onend = () => finish(true); u.onerror = () => finish(false); }
             keep.push(u);
             speechSynthesis.speak(u);
