@@ -33,7 +33,7 @@ edu/apps/hayun-quest/   (빌드 설정: 저장소 루트 .github/workflows/hayun
 - 최신 APK: https://github.com/NanaTraveler/nanatraveler.github.io/releases/download/hayun-quest-latest/hayun-quest.apk
 - 웹 미리보기: https://nanatraveler.github.io/edu/apps/hayun-quest/
 - 폰에서 위 주소를 열어 설치합니다 (처음 한 번 "출처를 알 수 없는 앱 설치" 허용).
-- 서명 키를 Secrets에 등록하지 않으면 디버그 서명 APK가 만들어집니다. 업데이트를 덮어쓰기로 설치하려면 파킹 퀘스트와 같은 키를 `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` 로 등록하세요.
+- 서명 키를 Secrets에 등록하지 않으면 `android-src/debug.keystore`(고정 디버그 키)로 서명합니다. 매 빌드 같은 키라 덮어쓰기 업데이트가 됩니다. 키를 바꾸면 한 번은 지우고 다시 설치해야 합니다. 업데이트를 덮어쓰기로 설치하려면 파킹 퀘스트와 같은 키를 `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` 로 등록하세요.
 - 버전 이름은 `package.json` 의 주.부 버전 + 빌드 번호로 자동으로 붙습니다 (1.0.1, 1.0.2 …).
 
 ## 직접 빌드하기 (안드로이드 스튜디오)
