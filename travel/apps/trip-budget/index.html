@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="ko" data-account="travel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>여행 총예산 짜기</title>
+<meta name="description" content="항공·숙소·식비·교통·입장료·쇼핑·예비비를 단위별로 넣으면 전체·1인·하루 예산과 항목 비중을 계산하는 여행 예산 계산기">
+<style>
+/* tokens:start */
+/* NanaTraveler design system v1.0 (2026-11-16)
+   원본은 이 파일 하나. 견본 HTML 안의 tokens:start ~ tokens:end 구간은 이 파일의 복사본이다.
+   고치려면 여기서 고치고 python3 shared/design/sync.py 를 돌린다.
+   구성: 색판 표지(계정색 한 면) + 중립 본문 + 선으로 나눈 격자. 장식 없음. */
+
+/* 1. 토큰 ------------------------------------------------------------ */
+:root{
+  /* 글꼴 */
+  --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"D2Coding",monospace;
+
+  /* 글자 크기 단계 (이 8개만 쓴다) */
+  --t-12:12px; --t-13:13px; --t-15:15px; --t-16:16px; --t-18:18px; --t-22:22px; --t-28:28px; --t-40:40px;
+  --t-cover:clamp(32px,8.6vw,54px);
+  --lh-tight:1.2; --lh-head:1.35; --lh-body:1.7;
+
+  /* 간격 단계 (4의 배수) */
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px; --s-7:48px; --s-8:72px;
+  --gutter:20px;
+  --wrap:720px;
+
+  /* 반경·그림자: 반경은 작게, 그림자는 떠 있는 것(툴팁)에만 */
+  --r-1:3px; --r-2:6px; --r-3:10px;
+  --shadow-pop:0 6px 20px rgba(15,18,22,.12);
+
+  /* 중립색 (라이트) */
+  --bg:#f4f5f6; --surface:#ffffff; --surface-2:#eaecee;
+  --ink:#14171a; --ink-2:#4d545c; --ink-3:#6b727b;
+  --line:#dfe2e6; --line-2:#c3c8ce;
+  --btn:#14171a; --on-btn:#ffffff;
+
+  /* 계정색 원재료: 계정이 없으면 먹색 */
+  --a-plate:#14171a;            /* 표지 면. 흰 글자와 4.5:1 이상 */
+  --a-ink-l:#14171a; --a-ink-d:#eceef1;      /* 본문 위 강조 글자·선 */
+  --a-soft-l:#eaecee; --a-soft-d:#22262b;    /* 옅은 강조 바탕 */
+  --a-chart-l:#4d545c; --a-chart-d:#a4abb4;  /* 차트 주 계열 */
+
+  /* 실제로 쓰는 강조 토큰 */
+  --accent:var(--a-plate); --on-accent:#ffffff; --on-accent-2:rgba(255,255,255,.86); --on-accent-line:rgba(255,255,255,.38);
+  --accent-ink:var(--a-ink-l);
+  --accent-soft:var(--a-soft-l);
+
+  /* 보조색 1개 (비교 대상·하락) */
+  --second:#2f6fd0;
+
+  /* 상태색: 계정색과 별개. 반드시 글자 표지와 함께 */
+  --good:#1a7a4c; --warn:#8f5500; --bad:#b3162f;
+  --good-soft:#e3f3ea; --warn-soft:#faefd9; --bad-soft:#fde9ec;
+
+  /* 차트 */
+  --chart-1:var(--a-chart-l); --chart-2:var(--second); --chart-mute:#aeb4bb;
+  --chart-grid:#e3e6e9; --chart-axis:#c3c8ce; --chart-text:#4d545c;
+  --up:#c41d37; --down:#2f6fd0;   /* 국내 관례: 상승 빨강, 하락 파랑 */
+}
+[data-account="edu"]{
+  --a-plate:#a86400; --a-ink-l:#8f5500; --a-ink-d:#f2b24a;
+  --a-soft-l:#f8eeda; --a-soft-d:#30240e; --a-chart-l:#a86400; --a-chart-d:#c28419;
+}
+[data-account="chart"]{
+  --a-plate:#c41d37; --a-ink-l:#b3162f; --a-ink-d:#ff7a8a;
+  --a-soft-l:#fceaed; --a-soft-d:#35181d; --a-chart-l:#c41d37; --a-chart-d:#e2586b;
+}
+[data-account="travel"]{
+  --a-plate:#00806a; --a-ink-l:#006b59; --a-ink-d:#45d1b0;
+  --a-soft-l:#e1f2ee; --a-soft-d:#0f2c27; --a-chart-l:#00806a; --a-chart-d:#22ab8c;
+}
+/* 다크: 아래 두 블록은 값이 같아야 한다 */
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0f1113; --surface:#181b1f; --surface-2:#22262b;
+    --ink:#eceef1; --ink-2:#a4abb4; --ink-3:#8a929b;
+    --line:#2a2f35; --line-2:#3d444c;
+    --btn:#eceef1; --on-btn:#14171a;
+    --accent-ink:var(--a-ink-d); --accent-soft:var(--a-soft-d);
+    --second:#5a8ee6;
+    --good:#4cc38a; --warn:#f2b24a; --bad:#ff7a8a;
+    --good-soft:#12291d; --warn-soft:#30240e; --bad-soft:#35181d;
+    --chart-1:var(--a-chart-d); --chart-mute:#59616a;
+    --chart-grid:#262b30; --chart-axis:#3d444c; --chart-text:#a4abb4;
+    --up:#e2586b; --down:#5a8ee6;
+    --shadow-pop:0 6px 20px rgba(0,0,0,.5);
+  }
+  :root:not([data-theme="light"]):not([data-account]){ --accent:#22262b; }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0f1113; --surface:#181b1f; --surface-2:#22262b;
+  --ink:#eceef1; --ink-2:#a4abb4; --ink-3:#8a929b;
+  --line:#2a2f35; --line-2:#3d444c;
+  --btn:#eceef1; --on-btn:#14171a;
+  --accent-ink:var(--a-ink-d); --accent-soft:var(--a-soft-d);
+  --second:#5a8ee6;
+  --good:#4cc38a; --warn:#f2b24a; --bad:#ff7a8a;
+  --good-soft:#12291d; --warn-soft:#30240e; --bad-soft:#35181d;
+  --chart-1:var(--a-chart-d); --chart-mute:#59616a;
+  --chart-grid:#262b30; --chart-axis:#3d444c; --chart-text:#a4abb4;
+  --up:#e2586b; --down:#5a8ee6;
+  --shadow-pop:0 6px 20px rgba(0,0,0,.5);
+}
+:root[data-theme="dark"]:not([data-account]){ --accent:#22262b; }
+
+/* 2. 바탕 ------------------------------------------------------------ */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 var(--t-16)/var(--lh-body) var(--font);
+  word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,ol,dl,dd,figure,blockquote,pre{margin:0}
+ul,ol{padding:0;list-style:none}
+h1,h2,h3{text-wrap:balance;letter-spacing:-.02em;line-height:var(--lh-head)}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}
+.num,table,input,output{font-variant-numeric:tabular-nums}
+.wrap{max-width:var(--wrap);margin-inline:auto;
+  padding-left:max(var(--gutter),env(safe-area-inset-left,0px));
+  padding-right:max(var(--gutter),env(safe-area-inset-right,0px))}
+.stack{display:flex;flex-direction:column;gap:var(--s-4)}
+.stack > *{min-width:0}
+
+/* 3. 표지 헤더: 세 견본 공통. 구조와 순서를 바꾸지 않는다 ------------- */
+.cover{background:var(--accent);color:var(--on-accent);
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
+.cover-in{display:flex;flex-direction:column;padding-block:var(--s-5) var(--s-4)}
+.cover-top{display:flex;justify-content:space-between;align-items:center;gap:var(--s-3);font-size:var(--t-13);line-height:1.4}
+.cover-acct{display:flex;flex-wrap:wrap;gap:0 var(--s-2);min-width:0}
+.cover-acct b{font-weight:700}
+.cover-acct span{color:var(--on-accent-2)}
+.cover-kind{flex:none;border:1px solid var(--on-accent);border-radius:var(--r-1);padding:2px 8px;font-size:var(--t-12);font-weight:700;letter-spacing:.02em}
+.cover-title{margin-top:var(--s-8);font-size:var(--t-cover);font-weight:800;line-height:var(--lh-tight);letter-spacing:-.035em}
+.cover-desc{margin-top:var(--s-3);max-width:34em;font-size:var(--t-16);line-height:1.55;color:var(--on-accent-2)}
+.cover-meta{display:flex;flex-wrap:wrap;gap:var(--s-1) var(--s-5);margin-top:var(--s-6);padding-top:var(--s-3);
+  border-top:1px solid var(--on-accent-line);font-size:var(--t-13);line-height:1.4}
+.cover-meta div{display:flex;gap:var(--s-2)}
+.cover-meta dt{color:var(--on-accent-2)}
+.cover-meta dd{font-weight:600;font-variant-numeric:tabular-nums}
+
+/* 4. 본문 구획 ------------------------------------------------------- */
+.main{padding-block:var(--s-6) var(--s-7);display:flex;flex-direction:column;gap:var(--s-7)}
+.sec{display:flex;flex-direction:column;gap:var(--s-4)}
+.sec > *{min-width:0}
+.eyebrow{font-size:var(--t-13);font-weight:700;color:var(--ink-3);letter-spacing:.01em}
+.sec-title{font-size:var(--t-22);font-weight:750}
+.sub-title{font-size:var(--t-18);font-weight:700}
+.lead{font-size:var(--t-18);line-height:1.6;color:var(--ink-2)}
+.muted{color:var(--ink-2)}
+.small{font-size:var(--t-13);line-height:1.55;color:var(--ink-2)}
+.rule{border:0;border-top:1px solid var(--line)}
+.rule--ink{border-top:2px solid var(--ink)}
+.link{color:var(--accent-ink);text-underline-offset:3px}
+
+/* 면: 입력 영역·결과 영역처럼 "따로 떨어진 물건"에만 쓴다 */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-3);padding:var(--s-4)}
+@media (min-width:720px){.panel{padding:var(--s-5)}}
+
+/* 5. 배지 ------------------------------------------------------------ */
+.badge{display:inline-flex;align-items:center;gap:var(--s-1);border:1px solid var(--line-2);border-radius:var(--r-1);
+  padding:1px 7px;font-size:var(--t-12);font-weight:700;line-height:1.6;color:var(--ink-2);white-space:nowrap}
+.badge--solid{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.badge--good{background:var(--good-soft);border-color:transparent;color:var(--good)}
+.badge--warn{background:var(--warn-soft);border-color:transparent;color:var(--warn)}
+.badge--bad{background:var(--bad-soft);border-color:transparent;color:var(--bad)}
+
+/* 6. 버튼·입력 ------------------------------------------------------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);min-height:48px;padding:0 var(--s-5);
+  border:1px solid var(--btn);border-radius:var(--r-2);background:var(--btn);color:var(--on-btn);
+  font:700 var(--t-16)/1 var(--font);text-decoration:none;cursor:pointer}
+.btn:hover{opacity:.88}
+.btn--accent{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn--ghost{background:transparent;border-color:var(--line-2);color:var(--ink)}
+.btn--block{width:100%}
+.fields{display:grid;gap:var(--s-4);grid-template-columns:1fr}
+@media (min-width:560px){.fields{grid-template-columns:1fr 1fr}}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label,.field-label{font-size:var(--t-13);font-weight:700;color:var(--ink-2)}
+.field-box{display:flex;align-items:center;border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--surface)}
+.field-box:focus-within{border-color:var(--accent-ink);box-shadow:0 0 0 1px var(--accent-ink)}
+.field-box input,.field-box select{flex:1;min-width:0;height:48px;padding:0 var(--s-3);border:0;background:transparent;color:var(--ink);
+  font:600 var(--t-18)/1 var(--font);outline:0}
+.field-box input{text-align:right}
+.field-box select{font-size:var(--t-16)}
+.field-unit{flex:none;padding-right:var(--s-3);font-size:var(--t-15);color:var(--ink-3)}
+.field-help{font-size:var(--t-12);color:var(--ink-3);line-height:1.5}
+/* 고르기(필터): 켜진 것은 먹색. 강조색을 쓰지 않는다 */
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:36px;padding:0 var(--s-3);border:1px solid var(--line-2);border-radius:var(--r-2);background:transparent;color:var(--ink-2);
+  font:600 var(--t-15)/1 var(--font);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--btn);border-color:var(--btn);color:var(--on-btn)}
+
+/* 7. 숫자 타일: 둥근 카드 대신 선으로 나눈 격자 ----------------------- */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r-2);overflow:hidden}
+@media (min-width:720px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stats.stats--2{grid-template-columns:1fr 1fr}
+.stat{display:flex;flex-direction:column;gap:2px;min-width:0;padding:var(--s-3) var(--s-4);background:var(--surface)}
+.stat dt{font-size:var(--t-13);color:var(--ink-2)}
+.stat dd{font-size:var(--t-22);font-weight:750;letter-spacing:-.02em;line-height:1.3;font-variant-numeric:tabular-nums}
+.stat dd small{margin-left:2px;font-size:var(--t-13);font-weight:600;color:var(--ink-2);letter-spacing:0}
+.stat .stat-note{font-size:var(--t-12);color:var(--ink-3);line-height:1.4}
+/* 가장 중요한 결과 하나 */
+.key{display:flex;flex-direction:column;gap:2px}
+.key-label{font-size:var(--t-13);font-weight:700;color:var(--ink-2)}
+.key-value{font-size:var(--t-40);font-weight:800;letter-spacing:-.035em;line-height:1.15;color:var(--accent-ink);font-variant-numeric:tabular-nums}
+.key-value small{margin-left:4px;font-size:var(--t-18);font-weight:700;letter-spacing:0}
+
+/* 8. 표 -------------------------------------------------------------- */
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:var(--t-15);line-height:1.45}
+th,td{padding:10px 8px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{padding-left:0}
+th:last-child,td:last-child{padding-right:0}
+thead th{font-size:var(--t-12);font-weight:700;color:var(--ink-2);border-bottom:1px solid var(--ink);white-space:nowrap;vertical-align:bottom}
+td.num,th.num{text-align:right;white-space:nowrap}
+td small{display:block;font-size:var(--t-12);color:var(--ink-3)}
+tr.is-key td{font-weight:700}
+.nowrap{white-space:nowrap}
+tfoot td{border-bottom:0;border-top:1px solid var(--ink);font-weight:700}
+/* 열이 5개를 넘는 표는 휴대폰에서 줄마다 묶음으로 바꾼다: td 에 data-label */
+@media (max-width:559px){
+  .table--stack thead{display:none}
+  .table--stack tr{display:grid;grid-template-columns:1fr 1fr;gap:2px var(--s-4);padding:var(--s-3) 0;border-bottom:1px solid var(--line)}
+  .table--stack td{padding:0;border:0;text-align:left}
+  .table--stack td:first-child{grid-column:1/-1;font-weight:700}
+  .table--stack td[data-label]::before{content:attr(data-label);display:block;font-size:var(--t-12);font-weight:400;color:var(--ink-3)}
+}
+
+/* 9. 인용·코드·콜아웃·체크리스트·목차 --------------------------------- */
+.quote{padding-left:var(--s-4);border-left:2px solid var(--ink);font-size:var(--t-18);font-weight:600;line-height:1.6}
+.quote cite{display:block;margin-top:var(--s-2);font-size:var(--t-13);font-weight:400;font-style:normal;color:var(--ink-2)}
+code{font-family:var(--mono);font-size:.9em;background:var(--surface-2);border-radius:var(--r-1);padding:1px 5px}
+pre.code{padding:var(--s-3) var(--s-4);background:var(--surface-2);border-radius:var(--r-2);
+  font:400 var(--t-15)/1.65 var(--mono);white-space:pre-wrap;word-break:break-word;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+pre.code code{background:none;padding:0;font-size:inherit}
+.callout{display:flex;flex-direction:column;gap:var(--s-1);padding:var(--s-3) var(--s-4);border:1px solid var(--line);border-radius:var(--r-2);background:var(--surface)}
+.callout-label{font-size:var(--t-12);font-weight:700;color:var(--ink-2);letter-spacing:.02em}
+.callout--accent{border-color:transparent;background:var(--accent-soft);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.callout--accent .callout-label{color:var(--accent-ink)}
+.callout--warn{border-color:transparent;background:var(--warn-soft)}
+.callout--warn .callout-label{color:var(--warn)}
+.check{display:flex;flex-direction:column}
+.check li{border-bottom:1px solid var(--line)}
+.check li:first-child{border-top:1px solid var(--ink)}
+.check label{display:flex;gap:var(--s-3);align-items:flex-start;padding:var(--s-3) 0;cursor:pointer}
+.check input{flex:none;width:20px;height:20px;margin:3px 0 0;accent-color:var(--ink)}
+.check small{display:block;font-size:var(--t-13);color:var(--ink-2)}
+.toc{counter-reset:toc;border-top:1px solid var(--ink)}
+.toc li{counter-increment:toc;border-bottom:1px solid var(--line)}
+.toc a{display:flex;gap:var(--s-3);align-items:baseline;padding:var(--s-3) 0;text-decoration:none;font-weight:600}
+.toc a::before{content:counter(toc,decimal-leading-zero);flex:none;width:1.8em;font-size:var(--t-13);font-weight:400;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.toc a span{margin-left:auto;flex:none;font-size:var(--t-13);font-weight:400;color:var(--ink-3)}
+.prose{display:flex;flex-direction:column;gap:var(--s-3)}
+.prose strong{font-weight:700}
+.bullets{display:flex;flex-direction:column;gap:6px;padding-left:1.1em;list-style:disc}
+.bullets li::marker{color:var(--ink-3)}
+
+/* 10. 차트 (인라인 SVG) ---------------------------------------------- */
+.chart{display:flex;flex-direction:column;gap:var(--s-2);position:relative}
+.chart-title{font-size:var(--t-15);font-weight:700}
+.chart-note{font-size:var(--t-12);color:var(--ink-3)}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font:400 12px var(--font);fill:var(--chart-text);font-variant-numeric:tabular-nums}
+.chart .c-label{font-size:13px;fill:var(--ink)}
+.chart .c-value{font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.chart .c-grid{stroke:var(--chart-grid);stroke-width:1}
+.chart .c-axis{stroke:var(--chart-axis);stroke-width:1}
+.chart .c-1{fill:var(--chart-1)} .chart .c-2{fill:var(--chart-2)} .chart .c-mute{fill:var(--chart-mute)}
+.chart .c-line-1{fill:none;stroke:var(--chart-1);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .c-line-2{fill:none;stroke:var(--chart-2);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .c-hit{fill:transparent;cursor:default}
+.chart .c-hit:hover + .c-1,.chart g:hover > .c-1{opacity:.82}
+.legend{display:flex;flex-wrap:wrap;gap:var(--s-1) var(--s-4);font-size:var(--t-13);color:var(--ink-2)}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px;background:var(--chart-1)}
+.legend .l-2{background:var(--chart-2)} .legend .l-mute{background:var(--chart-mute)}
+.tip{position:absolute;z-index:5;pointer-events:none;padding:6px 10px;border:1px solid var(--line);border-radius:var(--r-2);
+  background:var(--surface);box-shadow:var(--shadow-pop);font-size:var(--t-13);line-height:1.45;white-space:nowrap}
+.tip b{display:block}
+
+/* 11. 하단 정보: 세 견본 공통. 항목 다섯 개를 모두 채운다 --------------- */
+.foot{border-top:2px solid var(--ink);padding-block:var(--s-5) var(--s-7);font-size:var(--t-13);line-height:1.55}
+.foot .wrap{display:flex;flex-direction:column;gap:var(--s-4)}
+.foot-grid{display:grid;grid-template-columns:4.5em 1fr;gap:6px var(--s-3)}
+.foot-grid dt{color:var(--ink-3)}
+.foot-grid dd{min-width:0;font-variant-numeric:tabular-nums}
+.foot-note{color:var(--ink-2)}
+.foot-home{align-self:flex-start;font-weight:700;text-decoration:none;border-bottom:1px solid var(--ink);padding-bottom:1px}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* tokens:end */
+
+/* 이 파일만의 배치: 아래만 고친다 */
+[hidden]{display:none!important}
+.app-grid{display:grid;gap:var(--s-4);grid-template-columns:1fr}
+.app-grid > *{min-width:0}
+@media (min-width:900px){
+  :root{--wrap:960px}
+  .app-grid{grid-template-columns:5fr 6fr;gap:var(--s-5);align-items:start}
+}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-3);margin-bottom:var(--s-4)}
+.panel-head--flush{margin-bottom:0}
+.panel-head h2{font-size:var(--t-18);font-weight:700}
+.result{display:flex;flex-direction:column;gap:var(--s-4)}
+.actions{display:flex;gap:var(--s-2);margin-top:var(--s-4)}
+.actions .btn{flex:1}
+.group{display:flex;flex-direction:column;gap:var(--s-3);margin-top:var(--s-5);padding-top:var(--s-4);border-top:1px solid var(--line)}
+.group:first-of-type{margin-top:0;padding-top:0;border-top:0}
+.group-title{font-weight:700}
+.row{display:grid;grid-template-columns:1fr 7.4em;gap:var(--s-2);align-items:end}
+.row > *{min-width:0}
+.row .field-box select{height:48px;font-size:var(--t-15);padding:0 var(--s-2)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-3)}
+.two > *{min-width:0}
+.calc-note{font-size:var(--t-12);color:var(--ink-3);line-height:1.5}
+.msg{font-size:var(--t-13);color:var(--ink-2)}
+</style>
+</head>
+<body>
+
+<header class="cover">
+  <div class="wrap cover-in">
+    <div class="cover-top">
+      <p class="cover-acct"><b>@travel_junn_</b><span>해외여행 준비</span></p>
+      <p class="cover-kind">웹앱</p>
+    </div>
+    <h1 class="cover-title">여행 총예산 짜기</h1>
+    <p class="cover-desc">항목별 금액을 넣으면 전체·1인·하루 예산을 계산합니다.</p>
+    <dl class="cover-meta">
+      <div><dt>기준일</dt><dd>2026.12.07</dd></div>
+      <div><dt>구분</dt><dd>무료 자료</dd></div>
+    </dl>
+  </div>
+</header>
+
+<main class="wrap main">
+  <p class="lead">여행 예산이 어긋나는 곳은 대개 항공권이 아니라 "1인 하루" 단위로 붙는 식비·교통비와, 아무도 적지 않은 공항 오가는 돈입니다. 항목마다 단위를 골라 넣으면 인원과 일수를 곱해 한 번에 더합니다.</p>
+
+  <div class="app-grid">
+    <section class="panel" aria-labelledby="in-title">
+      <div class="panel-head">
+        <h2 id="in-title">내 여행 넣기</h2>
+        <span class="badge" id="in-badge">예시 값</span>
+      </div>
+      <form id="calc" novalidate>
+        <div class="group">
+          <p class="group-title">기본</p>
+          <div class="two">
+            <div class="field">
+              <label for="f-people">인원</label>
+              <div class="field-box"><input id="f-people" inputmode="numeric" value="2"><span class="field-unit">명</span></div>
+            </div>
+            <div class="field">
+              <label for="f-nights">숙박</label>
+              <div class="field-box"><input id="f-nights" inputmode="numeric" value="4"><span class="field-unit">박</span></div>
+              <p class="field-help" id="days-help">일정은 5일로 계산합니다.</p>
+            </div>
+          </div>
+        </div>
+        <div class="group" id="items"></div>
+        <div class="group">
+          <p class="group-title">예비비</p>
+          <div class="field">
+            <label for="f-reserve">합계에 더할 비율</label>
+            <div class="field-box"><input id="f-reserve" inputmode="decimal" value="10"><span class="field-unit">%</span></div>
+            <p class="field-help">환율 변동, 예상 못 한 택시, 아픈 날 병원비처럼 계획 밖의 돈입니다. 0으로 두면 더하지 않습니다.</p>
+          </div>
+        </div>
+      </form>
+      <div class="actions">
+        <button class="btn btn--ghost" type="button" id="reset">예시 값으로</button>
+        <button class="btn btn--ghost" type="button" id="clear">모두 0으로</button>
+      </div>
+      <p class="msg" id="save-msg">입력한 값은 이 기기의 브라우저에만 저장됩니다.</p>
+    </section>
+
+    <section class="panel result" aria-labelledby="out-title" aria-live="polite">
+      <div class="panel-head panel-head--flush">
+        <h2 id="out-title">결과</h2>
+        <span class="badge" id="out-state">계산됨</span>
+      </div>
+      <div class="key">
+        <span class="key-label">전체 예산 (예비비 포함)</span>
+        <output class="key-value" id="o-total">0<small>원</small></output>
+      </div>
+      <dl class="stats stats--2">
+        <div class="stat"><dt>1인 예산</dt><dd id="o-pp">0</dd></div>
+        <div class="stat"><dt>하루 평균 (전체)</dt><dd id="o-day">0</dd></div>
+        <div class="stat"><dt>출발 전에 내는 돈</dt><dd id="o-pre">0</dd><span class="stat-note">항공·숙소·보험·통신·공항 오가기</span></div>
+        <div class="stat"><dt>현지에서 쓰는 돈</dt><dd id="o-local">0</dd><span class="stat-note">식비·교통·입장·쇼핑</span></div>
+      </dl>
+      <p class="small" id="o-msg"></p>
+      <button class="btn btn--accent" type="button" id="copy">예산표 글로 복사</button>
+    </section>
+  </div>
+
+  <section class="sec" aria-labelledby="share-title">
+    <div>
+      <p class="eyebrow">어디에 가장 많이 드나</p>
+      <h2 class="sec-title" id="share-title">항목별 비중</h2>
+    </div>
+    <div class="chart" id="chart">
+      <p class="chart-title">항목별 금액 (전체 인원 합계)</p>
+      <div id="chart-svg"></div>
+      <p class="chart-note">단위: 만 원 · 예비비 제외 · 막대를 누르면 계산식이 보입니다</p>
+      <div class="tip" id="tip" hidden></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>항목</th><th>계산</th><th class="num">금액</th><th class="num">비중</th></tr></thead>
+        <tbody id="tbl"></tbody>
+        <tfoot id="tfoot"></tfoot>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="tip-title">
+    <div>
+      <p class="eyebrow">넣을 때 헷갈리는 곳</p>
+      <h2 class="sec-title" id="tip-title">단위 고르는 법</h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>단위</th><th>곱하는 수</th><th>이런 항목에</th></tr></thead>
+        <tbody>
+          <tr><td class="nowrap">1인 총액</td><td>× 인원</td><td>항공권, 여행자보험, 1인 입장권</td></tr>
+          <tr><td class="nowrap">1인 하루</td><td>× 인원 × 일수</td><td>식비, 현지 교통, 간식·카페</td></tr>
+          <tr><td class="nowrap">1박</td><td>× 숙박 수</td><td>방 하나 값으로 받은 숙소 요금</td></tr>
+          <tr><td class="nowrap">하루</td><td>× 일수</td><td>렌터카, 하루 투어처럼 일행 전체가 함께 내는 돈</td></tr>
+          <tr><td class="nowrap">전체</td><td>그대로</td><td>쇼핑·선물, eSIM 묶음, 공항 오가는 택시</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <span class="callout-label">놓치기 쉬운 돈</span>
+      <ul class="bullets">
+        <li>숙소 표시가에 빠진 세금·봉사료·숙박세, 현장에서 내는 리조트피</li>
+        <li>집과 공항 사이 교통비와 주차비 (왕복)</li>
+        <li>위탁 수하물을 따로 사는 항공권의 수하물 요금</li>
+        <li>해외 카드 결제 수수료와 현금 인출 수수료</li>
+      </ul>
+      <p class="small">숙소 총액은 <a class="link" href="../hotel-compare/">숙소 후보 비교표</a>로, 현지에서 쓸 돈을 현금과 카드로 나누는 일은 <a class="link" href="../currency-split/">환전 금액 나누기</a>로 이어서 하면 됩니다.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <dl class="foot-grid">
+      <dt>계정</dt><dd>@travel_junn_</dd>
+      <dt>기준일</dt><dd>2026.12.07</dd>
+      <dt>출처</dt><dd>직접 만든 계산식 (항목 금액 × 단위별 인원·일수·숙박 수, 합계 × (1 + 예비비 %)). 예시 값은 가상의 숫자이며 실제 요금이 아닙니다.</dd>
+    </dl>
+    <p class="foot-note">항공·숙소 요금과 환율, 수수료는 수시로 바뀝니다. 금액은 예약 화면과 출발 전 공식 안내에서 직접 확인해 넣으세요. 계산 결과는 참고용입니다.</p>
+    <a class="foot-home" href="https://nanatraveler.github.io/">nanatraveler.github.io 다른 무료 자료 보기</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var KEY="nt-travel-trip-budget-v1";
+  var UNITS={pp:"1인 총액",ppd:"1인 하루",night:"1박",day:"하루",all:"전체"};
+  var ITEMS=[
+    {k:"air",n:"항공권",u:"pp",v:350000,pre:1},
+    {k:"hotel",n:"숙소",u:"night",v:150000,pre:1},
+    {k:"food",n:"식비",u:"ppd",v:60000},
+    {k:"move",n:"현지 교통",u:"ppd",v:15000},
+    {k:"ticket",n:"입장료·체험",u:"pp",v:80000},
+    {k:"shop",n:"쇼핑·선물",u:"all",v:200000},
+    {k:"net",n:"통신 (eSIM 등)",u:"all",v:30000,pre:1},
+    {k:"ins",n:"여행자보험",u:"pp",v:15000,pre:1},
+    {k:"airport",n:"집↔공항 교통",u:"all",v:40000,pre:1}
+  ];
+  var DEF={people:"2",nights:"4",reserve:"10"};
+  var fmt=function(n){return Math.round(n).toLocaleString("ko-KR")};
+  var num=function(s){var v=parseFloat(String(s).replace(/[^0-9.]/g,""));return isFinite(v)?v:0};
+  function man(n){var m=n/10000;return (m>=100?Math.round(m):Math.round(m*10)/10).toLocaleString("ko-KR")}
+
+  function renderItems(){
+    var h='<p class="group-title">항목별 금액</p>';
+    ITEMS.forEach(function(it){
+      h+='<div class="row"><div class="field"><label for="v-'+it.k+'">'+it.n+'</label><div class="field-box"><input id="v-'+it.k+'" inputmode="numeric" value="'+fmt(it.v)+'"><span class="field-unit">원</span></div></div>'+
+         '<div class="field"><label class="field-label" for="u-'+it.k+'">단위</label><div class="field-box"><select id="u-'+it.k+'">'+
+         Object.keys(UNITS).map(function(u){return '<option value="'+u+'"'+(u===it.u?' selected':'')+'>'+UNITS[u]+'</option>'}).join("")+'</select></div></div></div>';
+    });
+    $("items").innerHTML=h;
+  }
+  function mult(u,p,d,nt){return u==="pp"?p:u==="ppd"?p*d:u==="night"?nt:u==="day"?d:1}
+  function multText(u,p,d,nt){return u==="pp"?"× "+p+"명":u==="ppd"?"× "+p+"명 × "+d+"일":u==="night"?"× "+nt+"박":u==="day"?"× "+d+"일":"그대로"}
+
+  function read(){
+    var s={people:$("f-people").value,nights:$("f-nights").value,reserve:$("f-reserve").value,items:{}};
+    ITEMS.forEach(function(it){s.items[it.k]={v:$("v-"+it.k).value,u:$("u-"+it.k).value}});
+    return s;
+  }
+  function apply(s){
+    $("f-people").value=s.people;$("f-nights").value=s.nights;$("f-reserve").value=s.reserve;
+    ITEMS.forEach(function(it){var x=s.items&&s.items[it.k];if(!x)return;$("v-"+it.k).value=x.v;if(UNITS[x.u])$("u-"+it.k).value=x.u});
+  }
+  function isDefault(s){
+    if(s.people!==DEF.people||s.nights!==DEF.nights||s.reserve!==DEF.reserve)return false;
+    return ITEMS.every(function(it){return num(s.items[it.k].v)===it.v&&s.items[it.k].u===it.u});
+  }
+  function save(s){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+  function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+
+  var rows=[],last=null;
+  function calc(){
+    var s=read();save(s);
+    $("in-badge").hidden=!isDefault(s);
+    var p=Math.floor(num(s.people)),nt=Math.floor(num(s.nights)),rv=num(s.reserve);
+    var st=$("out-state");
+    if(!(p>=1)||nt<0||String(s.nights).trim()===""){
+      st.textContent="입력 확인";st.className="badge badge--warn";
+      $("o-msg").textContent="인원은 1명 이상, 숙박은 0박 이상으로 넣어 주세요.";return;
+    }
+    var d=nt+1;
+    $("days-help").textContent="일정은 "+d+"일("+nt+"박 "+d+"일)로 계산합니다.";
+    rows=ITEMS.map(function(it){var x=s.items[it.k],v=num(x.v),m=mult(x.u,p,d,nt);
+      return {n:it.n,v:v,u:x.u,m:m,t:v*m,pre:!!it.pre,txt:fmt(v)+"원 "+multText(x.u,p,d,nt)}});
+    var sub=rows.reduce(function(a,r){return a+r.t},0),res=sub*rv/100,total=sub+res;
+    var pre=rows.filter(function(r){return r.pre}).reduce(function(a,r){return a+r.t},0),loc=sub-pre;
+    st.textContent="계산됨";st.className="badge";
+    $("o-total").innerHTML=fmt(total)+"<small>원</small>";
+    $("o-pp").innerHTML=fmt(total/p)+"<small>원</small>";
+    $("o-day").innerHTML=fmt(total/d)+"<small>원</small>";
+    $("o-pre").innerHTML=fmt(pre)+"<small>원</small>";
+    $("o-local").innerHTML=fmt(loc)+"<small>원</small>";
+    var top=rows.slice().sort(function(a,b){return b.t-a.t})[0];
+    $("o-msg").textContent=sub<=0?"금액을 넣으면 결과가 나옵니다.":
+      "항목 합계 "+fmt(sub)+"원에 예비비 "+(rv||0)+"%("+fmt(res)+"원)를 더했습니다. 가장 큰 항목은 "+top.n+"("+Math.round(top.t/sub*100)+"%)입니다.";
+    $("tbl").innerHTML=rows.map(function(r){return '<tr><td>'+r.n+'</td><td><small>'+r.txt+'</small></td><td class="num">'+fmt(r.t)+'</td><td class="num">'+(sub>0?(r.t/sub*100).toFixed(1):"0.0")+'%</td></tr>'}).join("")+
+      '<tr><td>예비비</td><td><small>합계 × '+(rv||0)+'%</small></td><td class="num">'+fmt(res)+'</td><td class="num">-</td></tr>';
+    $("tfoot").innerHTML='<tr><td colspan="2">전체</td><td class="num">'+fmt(total)+'</td><td class="num">원</td></tr>';
+    last={p:p,nt:nt,d:d,rv:rv,res:res,total:total,sub:sub};
+    draw();
+  }
+
+  function draw(){
+    var box=$("chart-svg"),W=box.clientWidth||340;
+    var data=rows.slice().sort(function(a,b){return b.t-a.t});
+    var max=Math.max.apply(null,data.map(function(r){return r.t}))||1;
+    var lw=Math.min(118,Math.round(W*0.34)),vw=52,bh=18,gap=14,top=4;
+    var bw=Math.max(40,W-lw-vw-8),H=top+data.length*(bh+gap);
+    var svg='<svg width="'+W+'" height="'+H+'" role="img" aria-label="항목별 금액 막대 차트">';
+    svg+='<line class="c-axis" x1="'+lw+'" x2="'+lw+'" y1="0" y2="'+(H-gap+4)+'"/>';
+    data.forEach(function(r,i){
+      var y=top+i*(bh+gap),w=r.t>0?Math.max(2,r.t/max*bw):0;
+      svg+='<g data-i="'+i+'"><text class="c-label" x="'+(lw-8)+'" y="'+(y+bh/2+4)+'" text-anchor="end">'+r.n+'</text>';
+      svg+='<path class="c-1" d="'+bar(lw,y,w,bh)+'"/>';
+      svg+='<text class="c-value" x="'+(lw+w+6)+'" y="'+(y+bh/2+4)+'">'+man(r.t)+'</text>';
+      svg+='<rect class="c-hit" x="0" y="'+(y-gap/2)+'" width="'+W+'" height="'+(bh+gap)+'"/></g>';
+    });
+    box.innerHTML=svg+'</svg>';
+    box.dataset.rows=JSON.stringify(data.map(function(r){return [r.n,r.txt,r.t]}));
+  }
+  function bar(x,y,w,h){if(w<=0)return "";var r=Math.min(4,w);return "M"+x+","+y+"h"+(w-r)+"a"+r+","+r+" 0 0 1 "+r+","+r+"v"+(h-2*r)+"a"+r+","+r+" 0 0 1 -"+r+","+r+"h-"+(w-r)+"z"}
+
+  $("chart-svg").addEventListener("click",function(e){
+    var g=e.target.closest("g[data-i]"),tip=$("tip");
+    if(!g){tip.hidden=true;return}
+    var d=JSON.parse(this.dataset.rows)[+g.dataset.i];
+    tip.innerHTML="<b>"+d[0]+" "+fmt(d[2])+"원</b>"+d[1];
+    var r=g.getBoundingClientRect(),c=$("chart").getBoundingClientRect();
+    tip.hidden=false;tip.style.left=Math.max(0,Math.min(c.width-tip.offsetWidth,r.left-c.left+120))+"px";tip.style.top=(r.bottom-c.top+2)+"px";
+  });
+  document.addEventListener("click",function(e){if(!e.target.closest("#chart"))$("tip").hidden=true});
+
+  $("copy").addEventListener("click",function(){
+    if(!last)return;
+    var t="여행 예산 ("+last.p+"명, "+last.nt+"박 "+last.d+"일)\n"+rows.map(function(r){return "- "+r.n+": "+fmt(r.t)+"원 ("+r.txt+")"}).join("\n")+
+      "\n- 예비비 "+(last.rv||0)+"%: "+fmt(last.res)+"원\n= 전체 "+fmt(last.total)+"원 / 1인 "+fmt(last.total/last.p)+"원 / 하루 "+fmt(last.total/last.d)+"원";
+    var b=this;function ok(){b.textContent="복사했어요";setTimeout(function(){b.textContent="예산표 글로 복사"},1500)}
+    function fb(){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy");ok()}catch(_){}a.remove()}
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fb);else fb();
+  });
+
+  function defaults(){var s={people:DEF.people,nights:DEF.nights,reserve:DEF.reserve,items:{}};ITEMS.forEach(function(it){s.items[it.k]={v:fmt(it.v),u:it.u}});return s}
+  $("reset").addEventListener("click",function(){apply(defaults());calc()});
+  $("clear").addEventListener("click",function(){ITEMS.forEach(function(it){$("v-"+it.k).value="0"});calc()});
+  $("calc").addEventListener("input",calc);
+  $("calc").addEventListener("change",calc);
+  $("calc").addEventListener("submit",function(e){e.preventDefault()});
+  $("calc").addEventListener("focusout",function(e){var t=e.target;if(t.id&&t.id.indexOf("v-")===0){var v=num(t.value);t.value=fmt(v)}});
+  var rt;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(draw,150)});
+
+  renderItems();
+  var saved=load();if(saved&&saved.items)apply(saved);
+  calc();
+})();
+</script>
+</body>
+</html>
