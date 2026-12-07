@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="ko" data-account="travel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>하루 일정 짜기</title>
+<meta name="description" content="들를 곳의 이동 시간·머무는 시간·닫는 시각을 넣으면 시간표를 만들고, 돌아올 시각 넘김·쉬지 않는 강행군·빠진 점심을 짚어 주는 여행 일정 도구">
+<style>
+/* tokens:start */
+/* NanaTraveler design system v1.0 (2026-11-16)
+   원본은 이 파일 하나. 견본 HTML 안의 tokens:start ~ tokens:end 구간은 이 파일의 복사본이다.
+   고치려면 여기서 고치고 python3 shared/design/sync.py 를 돌린다.
+   구성: 색판 표지(계정색 한 면) + 중립 본문 + 선으로 나눈 격자. 장식 없음. */
+
+/* 1. 토큰 ------------------------------------------------------------ */
+:root{
+  /* 글꼴 */
+  --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"D2Coding",monospace;
+
+  /* 글자 크기 단계 (이 8개만 쓴다) */
+  --t-12:12px; --t-13:13px; --t-15:15px; --t-16:16px; --t-18:18px; --t-22:22px; --t-28:28px; --t-40:40px;
+  --t-cover:clamp(32px,8.6vw,54px);
+  --lh-tight:1.2; --lh-head:1.35; --lh-body:1.7;
+
+  /* 간격 단계 (4의 배수) */
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px; --s-7:48px; --s-8:72px;
+  --gutter:20px;
+  --wrap:720px;
+
+  /* 반경·그림자: 반경은 작게, 그림자는 떠 있는 것(툴팁)에만 */
+  --r-1:3px; --r-2:6px; --r-3:10px;
+  --shadow-pop:0 6px 20px rgba(15,18,22,.12);
+
+  /* 중립색 (라이트) */
+  --bg:#f4f5f6; --surface:#ffffff; --surface-2:#eaecee;
+  --ink:#14171a; --ink-2:#4d545c; --ink-3:#6b727b;
+  --line:#dfe2e6; --line-2:#c3c8ce;
+  --btn:#14171a; --on-btn:#ffffff;
+
+  /* 계정색 원재료: 계정이 없으면 먹색 */
+  --a-plate:#14171a;            /* 표지 면. 흰 글자와 4.5:1 이상 */
+  --a-ink-l:#14171a; --a-ink-d:#eceef1;      /* 본문 위 강조 글자·선 */
+  --a-soft-l:#eaecee; --a-soft-d:#22262b;    /* 옅은 강조 바탕 */
+  --a-chart-l:#4d545c; --a-chart-d:#a4abb4;  /* 차트 주 계열 */
+
+  /* 실제로 쓰는 강조 토큰 */
+  --accent:var(--a-plate); --on-accent:#ffffff; --on-accent-2:rgba(255,255,255,.86); --on-accent-line:rgba(255,255,255,.38);
+  --accent-ink:var(--a-ink-l);
+  --accent-soft:var(--a-soft-l);
+
+  /* 보조색 1개 (비교 대상·하락) */
+  --second:#2f6fd0;
+
+  /* 상태색: 계정색과 별개. 반드시 글자 표지와 함께 */
+  --good:#1a7a4c; --warn:#8f5500; --bad:#b3162f;
+  --good-soft:#e3f3ea; --warn-soft:#faefd9; --bad-soft:#fde9ec;
+
+  /* 차트 */
+  --chart-1:var(--a-chart-l); --chart-2:var(--second); --chart-mute:#aeb4bb;
+  --chart-grid:#e3e6e9; --chart-axis:#c3c8ce; --chart-text:#4d545c;
+  --up:#c41d37; --down:#2f6fd0;   /* 국내 관례: 상승 빨강, 하락 파랑 */
+}
+[data-account="edu"]{
+  --a-plate:#a86400; --a-ink-l:#8f5500; --a-ink-d:#f2b24a;
+  --a-soft-l:#f8eeda; --a-soft-d:#30240e; --a-chart-l:#a86400; --a-chart-d:#c28419;
+}
+[data-account="chart"]{
+  --a-plate:#c41d37; --a-ink-l:#b3162f; --a-ink-d:#ff7a8a;
+  --a-soft-l:#fceaed; --a-soft-d:#35181d; --a-chart-l:#c41d37; --a-chart-d:#e2586b;
+}
+[data-account="travel"]{
+  --a-plate:#00806a; --a-ink-l:#006b59; --a-ink-d:#45d1b0;
+  --a-soft-l:#e1f2ee; --a-soft-d:#0f2c27; --a-chart-l:#00806a; --a-chart-d:#22ab8c;
+}
+/* 다크: 아래 두 블록은 값이 같아야 한다 */
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0f1113; --surface:#181b1f; --surface-2:#22262b;
+    --ink:#eceef1; --ink-2:#a4abb4; --ink-3:#8a929b;
+    --line:#2a2f35; --line-2:#3d444c;
+    --btn:#eceef1; --on-btn:#14171a;
+    --accent-ink:var(--a-ink-d); --accent-soft:var(--a-soft-d);
+    --second:#5a8ee6;
+    --good:#4cc38a; --warn:#f2b24a; --bad:#ff7a8a;
+    --good-soft:#12291d; --warn-soft:#30240e; --bad-soft:#35181d;
+    --chart-1:var(--a-chart-d); --chart-mute:#59616a;
+    --chart-grid:#262b30; --chart-axis:#3d444c; --chart-text:#a4abb4;
+    --up:#e2586b; --down:#5a8ee6;
+    --shadow-pop:0 6px 20px rgba(0,0,0,.5);
+  }
+  :root:not([data-theme="light"]):not([data-account]){ --accent:#22262b; }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0f1113; --surface:#181b1f; --surface-2:#22262b;
+  --ink:#eceef1; --ink-2:#a4abb4; --ink-3:#8a929b;
+  --line:#2a2f35; --line-2:#3d444c;
+  --btn:#eceef1; --on-btn:#14171a;
+  --accent-ink:var(--a-ink-d); --accent-soft:var(--a-soft-d);
+  --second:#5a8ee6;
+  --good:#4cc38a; --warn:#f2b24a; --bad:#ff7a8a;
+  --good-soft:#12291d; --warn-soft:#30240e; --bad-soft:#35181d;
+  --chart-1:var(--a-chart-d); --chart-mute:#59616a;
+  --chart-grid:#262b30; --chart-axis:#3d444c; --chart-text:#a4abb4;
+  --up:#e2586b; --down:#5a8ee6;
+  --shadow-pop:0 6px 20px rgba(0,0,0,.5);
+}
+:root[data-theme="dark"]:not([data-account]){ --accent:#22262b; }
+
+/* 2. 바탕 ------------------------------------------------------------ */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 var(--t-16)/var(--lh-body) var(--font);
+  word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,ol,dl,dd,figure,blockquote,pre{margin:0}
+ul,ol{padding:0;list-style:none}
+h1,h2,h3{text-wrap:balance;letter-spacing:-.02em;line-height:var(--lh-head)}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}
+.num,table,input,output{font-variant-numeric:tabular-nums}
+.wrap{max-width:var(--wrap);margin-inline:auto;
+  padding-left:max(var(--gutter),env(safe-area-inset-left,0px));
+  padding-right:max(var(--gutter),env(safe-area-inset-right,0px))}
+.stack{display:flex;flex-direction:column;gap:var(--s-4)}
+.stack > *{min-width:0}
+
+/* 3. 표지 헤더: 세 견본 공통. 구조와 순서를 바꾸지 않는다 ------------- */
+.cover{background:var(--accent);color:var(--on-accent);
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
+.cover-in{display:flex;flex-direction:column;padding-block:var(--s-5) var(--s-4)}
+.cover-top{display:flex;justify-content:space-between;align-items:center;gap:var(--s-3);font-size:var(--t-13);line-height:1.4}
+.cover-acct{display:flex;flex-wrap:wrap;gap:0 var(--s-2);min-width:0}
+.cover-acct b{font-weight:700}
+.cover-acct span{color:var(--on-accent-2)}
+.cover-kind{flex:none;border:1px solid var(--on-accent);border-radius:var(--r-1);padding:2px 8px;font-size:var(--t-12);font-weight:700;letter-spacing:.02em}
+.cover-title{margin-top:var(--s-8);font-size:var(--t-cover);font-weight:800;line-height:var(--lh-tight);letter-spacing:-.035em}
+.cover-desc{margin-top:var(--s-3);max-width:34em;font-size:var(--t-16);line-height:1.55;color:var(--on-accent-2)}
+.cover-meta{display:flex;flex-wrap:wrap;gap:var(--s-1) var(--s-5);margin-top:var(--s-6);padding-top:var(--s-3);
+  border-top:1px solid var(--on-accent-line);font-size:var(--t-13);line-height:1.4}
+.cover-meta div{display:flex;gap:var(--s-2)}
+.cover-meta dt{color:var(--on-accent-2)}
+.cover-meta dd{font-weight:600;font-variant-numeric:tabular-nums}
+
+/* 4. 본문 구획 ------------------------------------------------------- */
+.main{padding-block:var(--s-6) var(--s-7);display:flex;flex-direction:column;gap:var(--s-7)}
+.sec{display:flex;flex-direction:column;gap:var(--s-4)}
+.sec > *{min-width:0}
+.eyebrow{font-size:var(--t-13);font-weight:700;color:var(--ink-3);letter-spacing:.01em}
+.sec-title{font-size:var(--t-22);font-weight:750}
+.sub-title{font-size:var(--t-18);font-weight:700}
+.lead{font-size:var(--t-18);line-height:1.6;color:var(--ink-2)}
+.muted{color:var(--ink-2)}
+.small{font-size:var(--t-13);line-height:1.55;color:var(--ink-2)}
+.rule{border:0;border-top:1px solid var(--line)}
+.rule--ink{border-top:2px solid var(--ink)}
+.link{color:var(--accent-ink);text-underline-offset:3px}
+
+/* 면: 입력 영역·결과 영역처럼 "따로 떨어진 물건"에만 쓴다 */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-3);padding:var(--s-4)}
+@media (min-width:720px){.panel{padding:var(--s-5)}}
+
+/* 5. 배지 ------------------------------------------------------------ */
+.badge{display:inline-flex;align-items:center;gap:var(--s-1);border:1px solid var(--line-2);border-radius:var(--r-1);
+  padding:1px 7px;font-size:var(--t-12);font-weight:700;line-height:1.6;color:var(--ink-2);white-space:nowrap}
+.badge--solid{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.badge--good{background:var(--good-soft);border-color:transparent;color:var(--good)}
+.badge--warn{background:var(--warn-soft);border-color:transparent;color:var(--warn)}
+.badge--bad{background:var(--bad-soft);border-color:transparent;color:var(--bad)}
+
+/* 6. 버튼·입력 ------------------------------------------------------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);min-height:48px;padding:0 var(--s-5);
+  border:1px solid var(--btn);border-radius:var(--r-2);background:var(--btn);color:var(--on-btn);
+  font:700 var(--t-16)/1 var(--font);text-decoration:none;cursor:pointer}
+.btn:hover{opacity:.88}
+.btn--accent{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn--ghost{background:transparent;border-color:var(--line-2);color:var(--ink)}
+.btn--block{width:100%}
+.fields{display:grid;gap:var(--s-4);grid-template-columns:1fr}
+@media (min-width:560px){.fields{grid-template-columns:1fr 1fr}}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label,.field-label{font-size:var(--t-13);font-weight:700;color:var(--ink-2)}
+.field-box{display:flex;align-items:center;border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--surface)}
+.field-box:focus-within{border-color:var(--accent-ink);box-shadow:0 0 0 1px var(--accent-ink)}
+.field-box input,.field-box select{flex:1;min-width:0;height:48px;padding:0 var(--s-3);border:0;background:transparent;color:var(--ink);
+  font:600 var(--t-18)/1 var(--font);outline:0}
+.field-box input{text-align:right}
+.field-box select{font-size:var(--t-16)}
+.field-unit{flex:none;padding-right:var(--s-3);font-size:var(--t-15);color:var(--ink-3)}
+.field-help{font-size:var(--t-12);color:var(--ink-3);line-height:1.5}
+/* 고르기(필터): 켜진 것은 먹색. 강조색을 쓰지 않는다 */
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:36px;padding:0 var(--s-3);border:1px solid var(--line-2);border-radius:var(--r-2);background:transparent;color:var(--ink-2);
+  font:600 var(--t-15)/1 var(--font);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--btn);border-color:var(--btn);color:var(--on-btn)}
+
+/* 7. 숫자 타일: 둥근 카드 대신 선으로 나눈 격자 ----------------------- */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r-2);overflow:hidden}
+@media (min-width:720px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stats.stats--2{grid-template-columns:1fr 1fr}
+.stat{display:flex;flex-direction:column;gap:2px;min-width:0;padding:var(--s-3) var(--s-4);background:var(--surface)}
+.stat dt{font-size:var(--t-13);color:var(--ink-2)}
+.stat dd{font-size:var(--t-22);font-weight:750;letter-spacing:-.02em;line-height:1.3;font-variant-numeric:tabular-nums}
+.stat dd small{margin-left:2px;font-size:var(--t-13);font-weight:600;color:var(--ink-2);letter-spacing:0}
+.stat .stat-note{font-size:var(--t-12);color:var(--ink-3);line-height:1.4}
+/* 가장 중요한 결과 하나 */
+.key{display:flex;flex-direction:column;gap:2px}
+.key-label{font-size:var(--t-13);font-weight:700;color:var(--ink-2)}
+.key-value{font-size:var(--t-40);font-weight:800;letter-spacing:-.035em;line-height:1.15;color:var(--accent-ink);font-variant-numeric:tabular-nums}
+.key-value small{margin-left:4px;font-size:var(--t-18);font-weight:700;letter-spacing:0}
+
+/* 8. 표 -------------------------------------------------------------- */
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:var(--t-15);line-height:1.45}
+th,td{padding:10px 8px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{padding-left:0}
+th:last-child,td:last-child{padding-right:0}
+thead th{font-size:var(--t-12);font-weight:700;color:var(--ink-2);border-bottom:1px solid var(--ink);white-space:nowrap;vertical-align:bottom}
+td.num,th.num{text-align:right;white-space:nowrap}
+td small{display:block;font-size:var(--t-12);color:var(--ink-3)}
+tr.is-key td{font-weight:700}
+.nowrap{white-space:nowrap}
+tfoot td{border-bottom:0;border-top:1px solid var(--ink);font-weight:700}
+/* 열이 5개를 넘는 표는 휴대폰에서 줄마다 묶음으로 바꾼다: td 에 data-label */
+@media (max-width:559px){
+  .table--stack thead{display:none}
+  .table--stack tr{display:grid;grid-template-columns:1fr 1fr;gap:2px var(--s-4);padding:var(--s-3) 0;border-bottom:1px solid var(--line)}
+  .table--stack td{padding:0;border:0;text-align:left}
+  .table--stack td:first-child{grid-column:1/-1;font-weight:700}
+  .table--stack td[data-label]::before{content:attr(data-label);display:block;font-size:var(--t-12);font-weight:400;color:var(--ink-3)}
+}
+
+/* 9. 인용·코드·콜아웃·체크리스트·목차 --------------------------------- */
+.quote{padding-left:var(--s-4);border-left:2px solid var(--ink);font-size:var(--t-18);font-weight:600;line-height:1.6}
+.quote cite{display:block;margin-top:var(--s-2);font-size:var(--t-13);font-weight:400;font-style:normal;color:var(--ink-2)}
+code{font-family:var(--mono);font-size:.9em;background:var(--surface-2);border-radius:var(--r-1);padding:1px 5px}
+pre.code{padding:var(--s-3) var(--s-4);background:var(--surface-2);border-radius:var(--r-2);
+  font:400 var(--t-15)/1.65 var(--mono);white-space:pre-wrap;word-break:break-word;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+pre.code code{background:none;padding:0;font-size:inherit}
+.callout{display:flex;flex-direction:column;gap:var(--s-1);padding:var(--s-3) var(--s-4);border:1px solid var(--line);border-radius:var(--r-2);background:var(--surface)}
+.callout-label{font-size:var(--t-12);font-weight:700;color:var(--ink-2);letter-spacing:.02em}
+.callout--accent{border-color:transparent;background:var(--accent-soft);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.callout--accent .callout-label{color:var(--accent-ink)}
+.callout--warn{border-color:transparent;background:var(--warn-soft)}
+.callout--warn .callout-label{color:var(--warn)}
+.check{display:flex;flex-direction:column}
+.check li{border-bottom:1px solid var(--line)}
+.check li:first-child{border-top:1px solid var(--ink)}
+.check label{display:flex;gap:var(--s-3);align-items:flex-start;padding:var(--s-3) 0;cursor:pointer}
+.check input{flex:none;width:20px;height:20px;margin:3px 0 0;accent-color:var(--ink)}
+.check small{display:block;font-size:var(--t-13);color:var(--ink-2)}
+.toc{counter-reset:toc;border-top:1px solid var(--ink)}
+.toc li{counter-increment:toc;border-bottom:1px solid var(--line)}
+.toc a{display:flex;gap:var(--s-3);align-items:baseline;padding:var(--s-3) 0;text-decoration:none;font-weight:600}
+.toc a::before{content:counter(toc,decimal-leading-zero);flex:none;width:1.8em;font-size:var(--t-13);font-weight:400;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.toc a span{margin-left:auto;flex:none;font-size:var(--t-13);font-weight:400;color:var(--ink-3)}
+.prose{display:flex;flex-direction:column;gap:var(--s-3)}
+.prose strong{font-weight:700}
+.bullets{display:flex;flex-direction:column;gap:6px;padding-left:1.1em;list-style:disc}
+.bullets li::marker{color:var(--ink-3)}
+
+/* 10. 차트 (인라인 SVG) ---------------------------------------------- */
+.chart{display:flex;flex-direction:column;gap:var(--s-2);position:relative}
+.chart-title{font-size:var(--t-15);font-weight:700}
+.chart-note{font-size:var(--t-12);color:var(--ink-3)}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font:400 12px var(--font);fill:var(--chart-text);font-variant-numeric:tabular-nums}
+.chart .c-label{font-size:13px;fill:var(--ink)}
+.chart .c-value{font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.chart .c-grid{stroke:var(--chart-grid);stroke-width:1}
+.chart .c-axis{stroke:var(--chart-axis);stroke-width:1}
+.chart .c-1{fill:var(--chart-1)} .chart .c-2{fill:var(--chart-2)} .chart .c-mute{fill:var(--chart-mute)}
+.chart .c-line-1{fill:none;stroke:var(--chart-1);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .c-line-2{fill:none;stroke:var(--chart-2);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .c-hit{fill:transparent;cursor:default}
+.chart .c-hit:hover + .c-1,.chart g:hover > .c-1{opacity:.82}
+.legend{display:flex;flex-wrap:wrap;gap:var(--s-1) var(--s-4);font-size:var(--t-13);color:var(--ink-2)}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px;background:var(--chart-1)}
+.legend .l-2{background:var(--chart-2)} .legend .l-mute{background:var(--chart-mute)}
+.tip{position:absolute;z-index:5;pointer-events:none;padding:6px 10px;border:1px solid var(--line);border-radius:var(--r-2);
+  background:var(--surface);box-shadow:var(--shadow-pop);font-size:var(--t-13);line-height:1.45;white-space:nowrap}
+.tip b{display:block}
+
+/* 11. 하단 정보: 세 견본 공통. 항목 다섯 개를 모두 채운다 --------------- */
+.foot{border-top:2px solid var(--ink);padding-block:var(--s-5) var(--s-7);font-size:var(--t-13);line-height:1.55}
+.foot .wrap{display:flex;flex-direction:column;gap:var(--s-4)}
+.foot-grid{display:grid;grid-template-columns:4.5em 1fr;gap:6px var(--s-3)}
+.foot-grid dt{color:var(--ink-3)}
+.foot-grid dd{min-width:0;font-variant-numeric:tabular-nums}
+.foot-note{color:var(--ink-2)}
+.foot-home{align-self:flex-start;font-weight:700;text-decoration:none;border-bottom:1px solid var(--ink);padding-bottom:1px}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* tokens:end */
+
+/* 이 파일만의 배치: 아래만 고친다 */
+[hidden]{display:none!important}
+.app-grid{display:grid;gap:var(--s-4);grid-template-columns:1fr}
+.app-grid > *{min-width:0}
+@media (min-width:900px){
+  :root{--wrap:960px}
+  .app-grid{grid-template-columns:5fr 6fr;gap:var(--s-5);align-items:start}
+}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-3);margin-bottom:var(--s-4)}
+.panel-head--flush{margin-bottom:0}
+.panel-head h2{font-size:var(--t-18);font-weight:700}
+.result{display:flex;flex-direction:column;gap:var(--s-4)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-3)}
+.two > *{min-width:0}
+.field-box input[type="time"]{text-align:left;font-size:var(--t-16)}
+.block{display:flex;flex-direction:column;gap:var(--s-3);margin-top:var(--s-5);padding-top:var(--s-4);border-top:1px solid var(--line)}
+.block-title{font-weight:700}
+.stops{border-top:1px solid var(--ink)}
+.stop{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-2) var(--s-3);padding:var(--s-3) 0;border-bottom:1px solid var(--line)}
+.stop > *{min-width:0}
+.stop .wide{grid-column:1/-1}
+.stop-head{display:flex;gap:var(--s-2);align-items:center}
+.stop-no{flex:none;width:1.6em;font-size:var(--t-13);color:var(--ink-3);font-variant-numeric:tabular-nums}
+.stop-head .field-box{flex:1;min-width:0}
+.stop-head .field-box input{text-align:left;font-size:var(--t-16)}
+.stop .field-box input,.stop .field-box select{height:44px;font-size:var(--t-16)}
+.stop .field-box input[type="time"]{text-align:left}
+.mini{display:flex;gap:4px;flex:none}
+.mini button{width:36px;height:36px;border:1px solid var(--line-2);border-radius:var(--r-2);background:transparent;color:var(--ink-2);font:600 var(--t-15)/1 var(--font);cursor:pointer}
+.mini button:disabled{opacity:.35;cursor:default}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-2)}
+.actions .btn{width:100%;padding:0 var(--s-3)}
+.actions #add{grid-column:1/-1}
+.tt td:first-child{white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
+.tt tr.move td{color:var(--ink-3);font-size:var(--t-13);padding-block:4px}
+.tt tr.move td:first-child{font-weight:400}
+.warns{display:flex;flex-direction:column;gap:var(--s-2)}
+.warn-row{display:flex;gap:var(--s-2);align-items:baseline}
+.warn-row .badge{flex:none}
+.msg{font-size:var(--t-13);color:var(--ink-2)}
+</style>
+</head>
+<body>
+
+<header class="cover">
+  <div class="wrap cover-in">
+    <div class="cover-top">
+      <p class="cover-acct"><b>@travel_junn_</b><span>해외여행 준비</span></p>
+      <p class="cover-kind">웹앱</p>
+    </div>
+    <h1 class="cover-title">하루 일정 짜기</h1>
+    <p class="cover-desc">장소와 시간을 넣으면 시간표와 무리한 곳을 보여 줍니다.</p>
+    <dl class="cover-meta">
+      <div><dt>기준일</dt><dd>2026.12.07</dd></div>
+      <div><dt>구분</dt><dd>무료 자료</dd></div>
+    </dl>
+  </div>
+</header>
+
+<main class="wrap main">
+  <p class="lead">지도 앱이 알려 주는 이동 시간은 걷는 속도가 빠른 어른 한 명 기준입니다. 일행에 맞게 이동 시간을 늘려 잡고, 점심 자리와 쉬는 틈이 들어갔는지, 닫는 시각 전에 나오는지를 한 번에 봅니다.</p>
+
+  <div class="seg" id="days" role="group" aria-label="며칠째 일정"></div>
+
+  <div class="app-grid">
+    <section class="panel" aria-labelledby="in-title">
+      <div class="panel-head">
+        <h2 id="in-title"><span id="day-name">1일차</span> 넣기</h2>
+        <span class="badge" id="in-badge">예시 일정</span>
+      </div>
+      <div class="two">
+        <div class="field">
+          <label for="f-start">숙소에서 나서는 시각</label>
+          <div class="field-box"><input id="f-start" type="time" value="09:30"></div>
+        </div>
+        <div class="field">
+          <label for="f-end">늦어도 돌아올 시각</label>
+          <div class="field-box"><input id="f-end" type="time" value="21:00"></div>
+        </div>
+      </div>
+      <div class="block">
+        <p class="block-title">이동 시간 늘려 잡기</p>
+        <div class="seg" id="pace" role="group" aria-label="이동 시간 배율">
+          <button type="button" data-f="1" aria-pressed="false">그대로 ×1.0</button>
+          <button type="button" data-f="1.2" aria-pressed="true">보통 ×1.2</button>
+          <button type="button" data-f="1.5" aria-pressed="false">아이·부모님 ×1.5</button>
+        </div>
+        <p class="field-help">지도 앱의 이동 시간을 그대로 넣으면 여기서 곱합니다. 길 찾기, 표 사기, 기다리는 시간이 들어갑니다.</p>
+      </div>
+      <div class="block">
+        <p class="block-title">들를 곳 (순서대로)</p>
+        <ol class="stops" id="stops"></ol>
+        <div class="field">
+          <label for="f-back">마지막 장소에서 숙소까지</label>
+          <div class="field-box"><input id="f-back" inputmode="numeric" value="30"><span class="field-unit">분</span></div>
+        </div>
+        <div class="actions">
+          <button class="btn btn--ghost" type="button" id="add">장소 더하기</button>
+          <button class="btn btn--ghost" type="button" id="reset">예시로</button>
+          <button class="btn btn--ghost" type="button" id="empty">이 날 비우기</button>
+        </div>
+        <p class="msg">이동 시간은 앞 장소(첫 장소는 숙소)에서 그곳까지 걸리는 분입니다. 입력은 이 기기의 브라우저에만 저장됩니다.</p>
+      </div>
+    </section>
+
+    <section class="panel result" aria-labelledby="out-title" aria-live="polite">
+      <div class="panel-head panel-head--flush">
+        <h2 id="out-title">시간표</h2>
+        <span class="badge" id="out-state">계산됨</span>
+      </div>
+      <div class="key">
+        <span class="key-label">숙소에 돌아오는 시각</span>
+        <output class="key-value" id="o-end">--:--</output>
+      </div>
+      <dl class="stats stats--2">
+        <div class="stat"><dt>이동하는 시간</dt><dd id="o-move">0</dd></div>
+        <div class="stat"><dt>머무는 시간</dt><dd id="o-stay">0</dd></div>
+        <div class="stat"><dt>들르는 곳</dt><dd id="o-n">0</dd></div>
+        <div class="stat"><dt>돌아올 시각까지</dt><dd id="o-left">0</dd></div>
+      </dl>
+      <div class="warns" id="warns"></div>
+      <div class="chart" id="chart">
+        <p class="chart-title">하루 흐름</p>
+        <div id="chart-svg"></div>
+        <div class="legend"><span><i></i>구경</span><span><i class="l-2"></i>식사·쉬기</span><span><i class="l-mute"></i>이동</span></div>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <div class="table-wrap">
+        <table class="tt">
+          <thead><tr><th>시각</th><th>장소</th><th class="num">머무름</th></tr></thead>
+          <tbody id="tbl"></tbody>
+        </table>
+      </div>
+      <button class="btn btn--accent" type="button" id="copy">시간표 글로 복사</button>
+    </section>
+  </div>
+
+  <section class="sec" aria-labelledby="rule-title">
+    <div>
+      <p class="eyebrow">이 계산기가 보는 것</p>
+      <h2 class="sec-title" id="rule-title">무리한 곳을 고르는 기준</h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>표시 · 언제 뜨나</th><th>이렇게 고친다</th></tr></thead>
+        <tbody>
+          <tr><td><b>돌아올 시각 넘김</b><small>숙소 도착이 정한 시각보다 늦을 때</small></td><td>마지막 장소를 다음 날로 옮기거나 머무는 시간을 줄입니다.</td></tr>
+          <tr><td><b>닫는 시각 넘김</b><small>장소를 나오는 시각이 닫는 시각보다 늦을 때</small></td><td>그 장소를 앞으로 당깁니다. 마지막 입장 시각이 따로 있는 곳이 많습니다.</td></tr>
+          <tr><td><b>쉬지 않고 3시간 넘게</b><small>식사·쉬기 없이 구경과 이동이 3시간을 넘게 이어질 때</small></td><td>중간에 카페나 벤치 30분을 "쉬기"로 넣습니다.</td></tr>
+          <tr><td><b>점심 자리 없음</b><small>12시 전에 나서서 13시 30분 뒤에 돌아오는데, 11시~14시 사이에 시작하는 식사가 없을 때</small></td><td>식당 줄을 생각해 12시 전후에 식사를 둡니다.</td></tr>
+          <tr><td><b>이동이 머무는 시간보다 김</b><small>하루 이동 합계가 머무는 시간 합계보다 클 때</small></td><td>가까운 곳끼리 같은 날로 묶습니다.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">3시간·점심 시간대 기준은 이 자료가 정한 어림값입니다. 일행의 체력과 나라의 식사 시간에 맞게 읽으세요.</p>
+    <div class="callout">
+      <span class="callout-label">이어서 보기</span>
+      <p>시차 때문에 첫날이 무거우면 <a class="link" href="../jetlag-plan/">시차 적응 계획표</a>, 부모님·아이와 가는 여행이면 <a class="link" href="../../guides/family-trip-seniors/">부모님·아이와 여행 준비</a>를 함께 보세요.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <dl class="foot-grid">
+      <dt>계정</dt><dd>@travel_junn_</dd>
+      <dt>기준일</dt><dd>2026.12.07</dd>
+      <dt>출처</dt><dd>직접 만든 계산식 (나서는 시각 + 이동 시간 × 배율 + 머무는 시간을 차례로 더함). 예시 일정의 장소와 시간은 가상의 값입니다.</dd>
+    </dl>
+    <p class="foot-note">여는 시각·닫는 시각, 휴관일, 교통 시간표는 바뀔 수 있습니다. 출발 전 각 장소와 교통 기관의 공식 안내를 확인하세요. 계산 결과는 참고용입니다.</p>
+    <a class="foot-home" href="https://nanatraveler.github.io/">nanatraveler.github.io 다른 무료 자료 보기</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var KEY="nt-travel-day-plan-v1",NDAYS=5;
+  var TYPES={see:"구경",meal:"식사",rest:"쉬기"};
+  function example(){return {start:"09:30",end:"21:00",pace:1.2,back:"30",stops:[
+    {n:"아침 시장",m:"20",s:"60",t:"see",c:""},
+    {n:"박물관",m:"15",s:"120",t:"see",c:"18:00"},
+    {n:"점심 식당",m:"10",s:"60",t:"meal",c:""},
+    {n:"전망대",m:"30",s:"90",t:"see",c:"22:00"},
+    {n:"카페",m:"20",s:"45",t:"rest",c:""},
+    {n:"야시장 저녁",m:"25",s:"90",t:"meal",c:""}],ex:1}}
+  function blank(){return {start:"09:30",end:"21:00",pace:1.2,back:"30",stops:[]}}
+  var st={cur:0,days:[]};
+  try{var sv=JSON.parse(localStorage.getItem(KEY));if(sv&&sv.days&&sv.days.length===NDAYS)st=sv}catch(e){}
+  if(!st.days.length){for(var i=0;i<NDAYS;i++)st.days.push(i===0?example():blank())}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+  function D(){return st.days[st.cur]}
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+  var num=function(s){var v=parseFloat(String(s).replace(/[^0-9.]/g,""));return isFinite(v)&&v>=0?v:0};
+  function tm(s){var m=/^(\d{1,2}):(\d{2})$/.exec(s||"");return m?(+m[1])*60+(+m[2]):null}
+  function hm(x){x=Math.round(x);var d=Math.floor(x/1440),r=x-d*1440;return (d>0?"다음 날 ":"")+String(Math.floor(r/60)).padStart(2,"0")+":"+String(r%60).padStart(2,"0")}
+  function dur(x){x=Math.round(x);var h=Math.floor(x/60),m=x%60;return h?(h+"시간"+(m?" "+m+"분":"")):m+"분"}
+
+  function renderDays(){
+    var h="";for(var i=0;i<NDAYS;i++)h+='<button type="button" data-d="'+i+'" aria-pressed="'+(i===st.cur)+'">'+(i+1)+'일차</button>';
+    $("days").innerHTML=h;$("day-name").textContent=(st.cur+1)+"일차";
+  }
+  function renderForm(){
+    var d=D();$("f-start").value=d.start;$("f-end").value=d.end;$("f-back").value=d.back;
+    $("pace").querySelectorAll("button").forEach(function(b){b.setAttribute("aria-pressed",+b.dataset.f===+d.pace)});
+    $("stops").innerHTML=d.stops.map(function(s,i){
+      return '<li class="stop" data-i="'+i+'"><div class="wide stop-head"><span class="stop-no">'+(i+1)+'</span><div class="field-box"><input data-k="n" maxlength="24" value="'+esc(s.n)+'" placeholder="장소 이름" aria-label="'+(i+1)+'번 장소 이름"></div>'+
+        '<div class="mini"><button type="button" data-a="up" aria-label="위로"'+(i===0?" disabled":"")+'>↑</button><button type="button" data-a="down" aria-label="아래로"'+(i===d.stops.length-1?" disabled":"")+'>↓</button><button type="button" data-a="del" aria-label="지우기">×</button></div></div>'+
+        '<div class="field"><label class="field-label">가는 데</label><div class="field-box"><input data-k="m" inputmode="numeric" value="'+esc(s.m)+'" aria-label="'+(i+1)+'번 장소까지 이동 분"><span class="field-unit">분</span></div></div>'+
+        '<div class="field"><label class="field-label">머무름</label><div class="field-box"><input data-k="s" inputmode="numeric" value="'+esc(s.s)+'" aria-label="'+(i+1)+'번 장소에 머무는 분"><span class="field-unit">분</span></div></div>'+
+        '<div class="field"><label class="field-label">종류</label><div class="field-box"><select data-k="t" aria-label="'+(i+1)+'번 장소 종류">'+Object.keys(TYPES).map(function(t){return '<option value="'+t+'"'+(t===s.t?" selected":"")+'>'+TYPES[t]+'</option>'}).join("")+'</select></div></div>'+
+        '<div class="field"><label class="field-label">닫는 시각 (선택)</label><div class="field-box"><input data-k="c" type="time" value="'+esc(s.c)+'" aria-label="'+(i+1)+'번 장소 닫는 시각"></div></div></li>';
+    }).join("");
+  }
+
+  var plan=null;
+  function calc(){
+    var d=D();$("in-badge").hidden=!d.ex;
+    var t0=tm(d.start),te=tm(d.end),f=+d.pace||1;
+    var state=$("out-state");
+    if(t0===null||te===null){state.textContent="입력 확인";state.className="badge badge--warn";$("warns").innerHTML='<p class="msg">나서는 시각과 돌아올 시각을 넣어 주세요.</p>';return}
+    if(te<=t0)te+=1440;
+    var t=t0,seg=[],rows=[],moveSum=0,stay=0,warn=[],sinceRest=t0,maxRun=0,runAt="",lunch=false;
+    var stops=d.stops.filter(function(s){return num(s.s)>0||num(s.m)>0||s.n.trim()});
+    if(!stops.length){plan=null;state.textContent="비어 있음";state.className="badge";$("o-end").textContent="--:--";
+      ["o-move","o-stay","o-left"].forEach(function(k){$(k).innerHTML="0<small>분</small>"});$("o-n").innerHTML="0<small>곳</small>";
+      $("warns").innerHTML='<p class="msg">"장소 더하기"를 눌러 이 날 들를 곳을 넣어 주세요.</p>';$("tbl").innerHTML="";$("chart-svg").innerHTML="";save();return}
+    stops.forEach(function(s,i){
+      var mv=num(s.m)*f,sy=num(s.s),nm=s.n.trim()||((i+1)+"번 장소");
+      if(mv>0){seg.push({k:"mute",a:t,b:t+mv,l:nm+"(으)로 이동"});rows.push({c:"move",t:t,n:"이동 "+dur(mv)});}
+      t+=mv;moveSum+=mv;
+      var arrive=t,leave=t+sy;stay+=sy;
+      var rest=s.t!=="see";
+      if(rest){var run=arrive-sinceRest;if(run>maxRun){maxRun=run;runAt=nm+" 전"}}
+      if(s.t==="meal"){var am=arrive%1440;if(am>=660&&am<=840)lunch=true}
+      seg.push({k:rest?"2":"1",a:arrive,b:leave,l:nm+" · "+TYPES[s.t]});
+      rows.push({c:"",t:arrive,n:nm,s:sy,ty:s.t,close:s.c});
+      var cl=tm(s.c);
+      if(cl!==null){var cAbs=cl;while(cAbs<arrive-360)cAbs+=1440;if(leave>cAbs)warn.push(["bad","닫는 시각 넘김",nm+"에서 "+hm(leave)+"에 나옵니다. 닫는 시각은 "+s.c+"입니다."]);
+        else if(cAbs-leave<30)warn.push(["warn","닫는 시각 빠듯",nm+"에서 나오는 시각이 닫기 "+Math.round(cAbs-leave)+"분 전입니다."]);}
+      t=leave;if(rest)sinceRest=leave;
+    });
+    var bk=num(d.back)*f;
+    if(bk>0){seg.push({k:"mute",a:t,b:t+bk,l:"숙소로 이동"});rows.push({c:"move",t:t,n:"숙소로 이동 "+dur(bk)})}
+    t+=bk;moveSum+=bk;
+    var run=t-sinceRest;if(run>maxRun){maxRun=run;runAt="숙소에 돌아가기 전"}
+    if(maxRun>180)warn.push(["warn","쉬지 않고 "+dur(maxRun),runAt+"까지 식사·쉬기 없이 이어집니다. 중간에 쉬는 곳을 넣어 보세요."]);
+    var spans=t0<=720&&t>=810;
+    if(stops.length&&spans&&!lunch)warn.push(["warn","점심 자리 없음","11시~14시 사이에 시작하는 식사가 없습니다."]);
+    if(stops.length&&moveSum>stay)warn.push(["warn","이동이 더 김","이동 "+dur(moveSum)+"이 머무는 시간 "+dur(stay)+"보다 깁니다."]);
+    if(t>te)warn.unshift(["bad","돌아올 시각 넘김",hm(t)+" 도착으로, 정한 시각보다 "+dur(t-te)+" 늦습니다."]);
+    rows.push({c:"",t:t,n:"숙소 도착",s:null});
+    plan={rows:rows,seg:seg,t0:t0,t1:Math.max(t,te),end:t,te:te};
+    state.textContent=warn.some(function(w){return w[0]==="bad"})?"고칠 곳 있음":"계산됨";
+    state.className=warn.some(function(w){return w[0]==="bad"})?"badge badge--bad":"badge";
+    $("o-end").textContent=hm(t);
+    $("o-move").innerHTML=dur(moveSum).replace(/(\d+)/g,"$1").replace(/시간/g,"<small>시간</small>").replace(/분/g,"<small>분</small>");
+    $("o-stay").innerHTML=dur(stay).replace(/시간/g,"<small>시간</small>").replace(/분/g,"<small>분</small>");
+    $("o-n").innerHTML=stops.length+"<small>곳</small>";
+    $("o-left").innerHTML=(t<=te?dur(te-t):"-"+dur(t-te)).replace(/시간/g,"<small>시간</small>").replace(/분/g,"<small>분</small>");
+    $("warns").innerHTML=warn.length?warn.map(function(w){return '<p class="warn-row"><span class="badge badge--'+w[0]+'">'+esc(w[1])+'</span><span class="small">'+esc(w[2])+'</span></p>'}).join(""):
+      '<p class="warn-row"><span class="badge badge--good">무리 없음</span><span class="small">넘기는 시각, 긴 강행군, 빠진 점심이 없습니다.</span></p>';
+    $("tbl").innerHTML=rows.map(function(r){return r.c==="move"?'<tr class="move"><td>'+hm(r.t)+'</td><td colspan="2">'+esc(r.n)+'</td></tr>':
+      '<tr><td>'+hm(r.t)+'</td><td>'+esc(r.n)+(r.ty&&r.ty!=="see"?' <span class="badge">'+TYPES[r.ty]+'</span>':'')+(r.close?'<small>닫는 시각 '+esc(r.close)+'</small>':'')+'</td><td class="num">'+(r.s===null?"":dur(r.s))+'</td></tr>'}).join("");
+    draw();save();
+  }
+
+  function draw(){
+    if(!plan)return;
+    var box=$("chart-svg"),W=box.clientWidth||320,H=58,y=6,bh=22;
+    var a=Math.floor(plan.t0/60)*60,b=Math.ceil(plan.t1/60)*60;if(b<=a)b=a+60;
+    var sx=function(x){return (x-a)/(b-a)*W};
+    var svg='<svg width="'+W+'" height="'+H+'" role="img" aria-label="하루 흐름 막대">';
+    var step=(b-a)/60>8?120:60;
+    for(var x=a;x<=b;x+=step){var X=sx(x);svg+='<line class="c-grid" x1="'+X+'" x2="'+X+'" y1="0" y2="'+(y+bh+4)+'"/>';
+      svg+='<text x="'+Math.min(W-14,Math.max(14,X))+'" y="'+(y+bh+20)+'" text-anchor="middle">'+(Math.floor(x/60)%24)+'시</text>'}
+    plan.seg.forEach(function(s,i){var x1=sx(s.a),w=Math.max(1,sx(s.b)-x1);
+      svg+='<rect class="c-'+s.k+'" data-i="'+i+'" x="'+x1+'" y="'+y+'" width="'+w+'" height="'+bh+'"/>'});
+    var ex=sx(plan.te);svg+='<line class="c-axis" x1="'+ex+'" x2="'+ex+'" y1="0" y2="'+(y+bh+4)+'" stroke-dasharray="3 3" style="stroke:var(--ink)"/>';
+    box.innerHTML=svg+'</svg>';
+  }
+  $("chart-svg").addEventListener("click",function(e){var r=e.target.closest("rect[data-i]"),tip=$("tip");if(!r){tip.hidden=true;return}
+    var s=plan.seg[+r.dataset.i];tip.innerHTML="<b>"+esc(s.l)+"</b>"+hm(s.a)+" ~ "+hm(s.b)+" ("+dur(s.b-s.a)+")";
+    var rb=r.getBoundingClientRect(),c=$("chart").getBoundingClientRect();tip.hidden=false;
+    tip.style.left=Math.max(0,Math.min(c.width-tip.offsetWidth,rb.left-c.left))+"px";tip.style.top=(rb.bottom-c.top+6)+"px"});
+  document.addEventListener("click",function(e){if(!e.target.closest("#chart"))$("tip").hidden=true});
+
+  function touch(){delete D().ex}
+  $("days").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;st.cur=+b.dataset.d;renderDays();renderForm();calc()});
+  $("pace").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;D().pace=+b.dataset.f;touch();renderForm();calc()});
+  ["f-start","f-end","f-back"].forEach(function(id){$(id).addEventListener("input",function(){var k={"f-start":"start","f-end":"end","f-back":"back"}[id];D()[k]=this.value;touch();calc()})});
+  function onStop(e){var el=e.target,li=el.closest("li[data-i]");if(!li||!el.dataset.k)return;D().stops[+li.dataset.i][el.dataset.k]=el.value;touch();calc()}
+  $("stops").addEventListener("input",onStop);$("stops").addEventListener("change",onStop);
+  $("stops").addEventListener("click",function(e){var b=e.target.closest("button[data-a]");if(!b)return;var i=+b.closest("li").dataset.i,s=D().stops;
+    if(b.dataset.a==="del"){s.splice(i,1);}
+    else{var j=b.dataset.a==="up"?i-1:i+1;if(j<0||j>=s.length)return;var x=s[i];s[i]=s[j];s[j]=x}
+    touch();renderForm();calc()});
+  $("add").addEventListener("click",function(){D().stops.push({n:"",m:"15",s:"60",t:"see",c:""});touch();renderForm();calc();
+    var ins=$("stops").querySelectorAll('input[data-k="n"]');ins[ins.length-1].focus()});
+  $("reset").addEventListener("click",function(){st.days[st.cur]=example();renderForm();calc()});
+  $("empty").addEventListener("click",function(){st.days[st.cur]=blank();renderForm();calc()});
+  $("copy").addEventListener("click",function(){if(!plan)return;
+    var t=(st.cur+1)+"일차 일정\n"+plan.rows.map(function(r){return r.c==="move"?"   ("+r.n+")":hm(r.t)+" "+r.n+(r.s?" · "+dur(r.s):"")}).join("\n");
+    var b=this;function ok(){b.textContent="복사했어요";setTimeout(function(){b.textContent="시간표 글로 복사"},1500)}
+    function fb(){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy");ok()}catch(_){}a.remove()}
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fb);else fb()});
+  var rt;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(draw,150)});
+  renderDays();renderForm();calc();
+})();
+</script>
+</body>
+</html>
