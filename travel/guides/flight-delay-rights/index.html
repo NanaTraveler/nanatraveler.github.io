@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="ko" data-account="travel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>항공편 지연·결항 때 받을 수 있는 것</title>
+<meta name="description" content="국제선·국내선 지연·결항 때 국내 소비자분쟁해결기준으로 받을 수 있는 배상 비율과 금액, 유럽 출발편 EU261 보상(현행과 2027.10.23 개정), 공항에서 챙길 서류와 청구 순서를 정리한 한 장">
+<style>
+/* tokens:start */
+/* NanaTraveler design system v1.0 (2026-11-16)
+   원본은 이 파일 하나. 견본 HTML 안의 tokens:start ~ tokens:end 구간은 이 파일의 복사본이다.
+   고치려면 여기서 고치고 python3 shared/design/sync.py 를 돌린다.
+   구성: 색판 표지(계정색 한 면) + 중립 본문 + 선으로 나눈 격자. 장식 없음. */
+
+/* 1. 토큰 ------------------------------------------------------------ */
+:root{
+  /* 글꼴 */
+  --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"D2Coding",monospace;
+
+  /* 글자 크기 단계 (이 8개만 쓴다) */
+  --t-12:12px; --t-13:13px; --t-15:15px; --t-16:16px; --t-18:18px; --t-22:22px; --t-28:28px; --t-40:40px;
+  --t-cover:clamp(32px,8.6vw,54px);
+  --lh-tight:1.2; --lh-head:1.35; --lh-body:1.7;
+
+  /* 간격 단계 (4의 배수) */
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px; --s-7:48px; --s-8:72px;
+  --gutter:20px;
+  --wrap:720px;
+
+  /* 반경·그림자: 반경은 작게, 그림자는 떠 있는 것(툴팁)에만 */
+  --r-1:3px; --r-2:6px; --r-3:10px;
+  --shadow-pop:0 6px 20px rgba(15,18,22,.12);
+
+  /* 중립색 (라이트) */
+  --bg:#f4f5f6; --surface:#ffffff; --surface-2:#eaecee;
+  --ink:#14171a; --ink-2:#4d545c; --ink-3:#6b727b;
+  --line:#dfe2e6; --line-2:#c3c8ce;
+  --btn:#14171a; --on-btn:#ffffff;
+
+  /* 계정색 원재료: 계정이 없으면 먹색 */
+  --a-plate:#14171a;            /* 표지 면. 흰 글자와 4.5:1 이상 */
+  --a-ink-l:#14171a; --a-ink-d:#eceef1;      /* 본문 위 강조 글자·선 */
+  --a-soft-l:#eaecee; --a-soft-d:#22262b;    /* 옅은 강조 바탕 */
+  --a-chart-l:#4d545c; --a-chart-d:#a4abb4;  /* 차트 주 계열 */
+
+  /* 실제로 쓰는 강조 토큰 */
+  --accent:var(--a-plate); --on-accent:#ffffff; --on-accent-2:rgba(255,255,255,.86); --on-accent-line:rgba(255,255,255,.38);
+  --accent-ink:var(--a-ink-l);
+  --accent-soft:var(--a-soft-l);
+
+  /* 보조색 1개 (비교 대상·하락) */
+  --second:#2f6fd0;
+
+  /* 상태색: 계정색과 별개. 반드시 글자 표지와 함께 */
+  --good:#1a7a4c; --warn:#8f5500; --bad:#b3162f;
+  --good-soft:#e3f3ea; --warn-soft:#faefd9; --bad-soft:#fde9ec;
+
+  /* 차트 */
+  --chart-1:var(--a-chart-l); --chart-2:var(--second); --chart-mute:#aeb4bb;
+  --chart-grid:#e3e6e9; --chart-axis:#c3c8ce; --chart-text:#4d545c;
+  --up:#c41d37; --down:#2f6fd0;   /* 국내 관례: 상승 빨강, 하락 파랑 */
+}
+[data-account="edu"]{
+  --a-plate:#a86400; --a-ink-l:#8f5500; --a-ink-d:#f2b24a;
+  --a-soft-l:#f8eeda; --a-soft-d:#30240e; --a-chart-l:#a86400; --a-chart-d:#c28419;
+}
+[data-account="chart"]{
+  --a-plate:#c41d37; --a-ink-l:#b3162f; --a-ink-d:#ff7a8a;
+  --a-soft-l:#fceaed; --a-soft-d:#35181d; --a-chart-l:#c41d37; --a-chart-d:#e2586b;
+}
+[data-account="travel"]{
+  --a-plate:#00806a; --a-ink-l:#006b59; --a-ink-d:#45d1b0;
+  --a-soft-l:#e1f2ee; --a-soft-d:#0f2c27; --a-chart-l:#00806a; --a-chart-d:#22ab8c;
+}
+/* 다크: 아래 두 블록은 값이 같아야 한다 */
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0f1113; --surface:#181b1f; --surface-2:#22262b;
+    --ink:#eceef1; --ink-2:#a4abb4; --ink-3:#8a929b;
+    --line:#2a2f35; --line-2:#3d444c;
+    --btn:#eceef1; --on-btn:#14171a;
+    --accent-ink:var(--a-ink-d); --accent-soft:var(--a-soft-d);
+    --second:#5a8ee6;
+    --good:#4cc38a; --warn:#f2b24a; --bad:#ff7a8a;
+    --good-soft:#12291d; --warn-soft:#30240e; --bad-soft:#35181d;
+    --chart-1:var(--a-chart-d); --chart-mute:#59616a;
+    --chart-grid:#262b30; --chart-axis:#3d444c; --chart-text:#a4abb4;
+    --up:#e2586b; --down:#5a8ee6;
+    --shadow-pop:0 6px 20px rgba(0,0,0,.5);
+  }
+  :root:not([data-theme="light"]):not([data-account]){ --accent:#22262b; }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0f1113; --surface:#181b1f; --surface-2:#22262b;
+  --ink:#eceef1; --ink-2:#a4abb4; --ink-3:#8a929b;
+  --line:#2a2f35; --line-2:#3d444c;
+  --btn:#eceef1; --on-btn:#14171a;
+  --accent-ink:var(--a-ink-d); --accent-soft:var(--a-soft-d);
+  --second:#5a8ee6;
+  --good:#4cc38a; --warn:#f2b24a; --bad:#ff7a8a;
+  --good-soft:#12291d; --warn-soft:#30240e; --bad-soft:#35181d;
+  --chart-1:var(--a-chart-d); --chart-mute:#59616a;
+  --chart-grid:#262b30; --chart-axis:#3d444c; --chart-text:#a4abb4;
+  --up:#e2586b; --down:#5a8ee6;
+  --shadow-pop:0 6px 20px rgba(0,0,0,.5);
+}
+:root[data-theme="dark"]:not([data-account]){ --accent:#22262b; }
+
+/* 2. 바탕 ------------------------------------------------------------ */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 var(--t-16)/var(--lh-body) var(--font);
+  word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,ol,dl,dd,figure,blockquote,pre{margin:0}
+ul,ol{padding:0;list-style:none}
+h1,h2,h3{text-wrap:balance;letter-spacing:-.02em;line-height:var(--lh-head)}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}
+.num,table,input,output{font-variant-numeric:tabular-nums}
+.wrap{max-width:var(--wrap);margin-inline:auto;
+  padding-left:max(var(--gutter),env(safe-area-inset-left,0px));
+  padding-right:max(var(--gutter),env(safe-area-inset-right,0px))}
+.stack{display:flex;flex-direction:column;gap:var(--s-4)}
+.stack > *{min-width:0}
+
+/* 3. 표지 헤더: 세 견본 공통. 구조와 순서를 바꾸지 않는다 ------------- */
+.cover{background:var(--accent);color:var(--on-accent);
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
+.cover-in{display:flex;flex-direction:column;padding-block:var(--s-5) var(--s-4)}
+.cover-top{display:flex;justify-content:space-between;align-items:center;gap:var(--s-3);font-size:var(--t-13);line-height:1.4}
+.cover-acct{display:flex;flex-wrap:wrap;gap:0 var(--s-2);min-width:0}
+.cover-acct b{font-weight:700}
+.cover-acct span{color:var(--on-accent-2)}
+.cover-kind{flex:none;border:1px solid var(--on-accent);border-radius:var(--r-1);padding:2px 8px;font-size:var(--t-12);font-weight:700;letter-spacing:.02em}
+.cover-title{margin-top:var(--s-8);font-size:var(--t-cover);font-weight:800;line-height:var(--lh-tight);letter-spacing:-.035em}
+.cover-desc{margin-top:var(--s-3);max-width:34em;font-size:var(--t-16);line-height:1.55;color:var(--on-accent-2)}
+.cover-meta{display:flex;flex-wrap:wrap;gap:var(--s-1) var(--s-5);margin-top:var(--s-6);padding-top:var(--s-3);
+  border-top:1px solid var(--on-accent-line);font-size:var(--t-13);line-height:1.4}
+.cover-meta div{display:flex;gap:var(--s-2)}
+.cover-meta dt{color:var(--on-accent-2)}
+.cover-meta dd{font-weight:600;font-variant-numeric:tabular-nums}
+
+/* 4. 본문 구획 ------------------------------------------------------- */
+.main{padding-block:var(--s-6) var(--s-7);display:flex;flex-direction:column;gap:var(--s-7)}
+.sec{display:flex;flex-direction:column;gap:var(--s-4)}
+.sec > *{min-width:0}
+.eyebrow{font-size:var(--t-13);font-weight:700;color:var(--ink-3);letter-spacing:.01em}
+.sec-title{font-size:var(--t-22);font-weight:750}
+.sub-title{font-size:var(--t-18);font-weight:700}
+.lead{font-size:var(--t-18);line-height:1.6;color:var(--ink-2)}
+.muted{color:var(--ink-2)}
+.small{font-size:var(--t-13);line-height:1.55;color:var(--ink-2)}
+.rule{border:0;border-top:1px solid var(--line)}
+.rule--ink{border-top:2px solid var(--ink)}
+.link{color:var(--accent-ink);text-underline-offset:3px}
+
+/* 면: 입력 영역·결과 영역처럼 "따로 떨어진 물건"에만 쓴다 */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-3);padding:var(--s-4)}
+@media (min-width:720px){.panel{padding:var(--s-5)}}
+
+/* 5. 배지 ------------------------------------------------------------ */
+.badge{display:inline-flex;align-items:center;gap:var(--s-1);border:1px solid var(--line-2);border-radius:var(--r-1);
+  padding:1px 7px;font-size:var(--t-12);font-weight:700;line-height:1.6;color:var(--ink-2);white-space:nowrap}
+.badge--solid{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.badge--good{background:var(--good-soft);border-color:transparent;color:var(--good)}
+.badge--warn{background:var(--warn-soft);border-color:transparent;color:var(--warn)}
+.badge--bad{background:var(--bad-soft);border-color:transparent;color:var(--bad)}
+
+/* 6. 버튼·입력 ------------------------------------------------------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);min-height:48px;padding:0 var(--s-5);
+  border:1px solid var(--btn);border-radius:var(--r-2);background:var(--btn);color:var(--on-btn);
+  font:700 var(--t-16)/1 var(--font);text-decoration:none;cursor:pointer}
+.btn:hover{opacity:.88}
+.btn--accent{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn--ghost{background:transparent;border-color:var(--line-2);color:var(--ink)}
+.btn--block{width:100%}
+.fields{display:grid;gap:var(--s-4);grid-template-columns:1fr}
+@media (min-width:560px){.fields{grid-template-columns:1fr 1fr}}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label,.field-label{font-size:var(--t-13);font-weight:700;color:var(--ink-2)}
+.field-box{display:flex;align-items:center;border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--surface)}
+.field-box:focus-within{border-color:var(--accent-ink);box-shadow:0 0 0 1px var(--accent-ink)}
+.field-box input,.field-box select{flex:1;min-width:0;height:48px;padding:0 var(--s-3);border:0;background:transparent;color:var(--ink);
+  font:600 var(--t-18)/1 var(--font);outline:0}
+.field-box input{text-align:right}
+.field-box select{font-size:var(--t-16)}
+.field-unit{flex:none;padding-right:var(--s-3);font-size:var(--t-15);color:var(--ink-3)}
+.field-help{font-size:var(--t-12);color:var(--ink-3);line-height:1.5}
+/* 고르기(필터): 켜진 것은 먹색. 강조색을 쓰지 않는다 */
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:36px;padding:0 var(--s-3);border:1px solid var(--line-2);border-radius:var(--r-2);background:transparent;color:var(--ink-2);
+  font:600 var(--t-15)/1 var(--font);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--btn);border-color:var(--btn);color:var(--on-btn)}
+
+/* 7. 숫자 타일: 둥근 카드 대신 선으로 나눈 격자 ----------------------- */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r-2);overflow:hidden}
+@media (min-width:720px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stats.stats--2{grid-template-columns:1fr 1fr}
+.stat{display:flex;flex-direction:column;gap:2px;min-width:0;padding:var(--s-3) var(--s-4);background:var(--surface)}
+.stat dt{font-size:var(--t-13);color:var(--ink-2)}
+.stat dd{font-size:var(--t-22);font-weight:750;letter-spacing:-.02em;line-height:1.3;font-variant-numeric:tabular-nums}
+.stat dd small{margin-left:2px;font-size:var(--t-13);font-weight:600;color:var(--ink-2);letter-spacing:0}
+.stat .stat-note{font-size:var(--t-12);color:var(--ink-3);line-height:1.4}
+/* 가장 중요한 결과 하나 */
+.key{display:flex;flex-direction:column;gap:2px}
+.key-label{font-size:var(--t-13);font-weight:700;color:var(--ink-2)}
+.key-value{font-size:var(--t-40);font-weight:800;letter-spacing:-.035em;line-height:1.15;color:var(--accent-ink);font-variant-numeric:tabular-nums}
+.key-value small{margin-left:4px;font-size:var(--t-18);font-weight:700;letter-spacing:0}
+
+/* 8. 표 -------------------------------------------------------------- */
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:var(--t-15);line-height:1.45}
+th,td{padding:10px 8px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{padding-left:0}
+th:last-child,td:last-child{padding-right:0}
+thead th{font-size:var(--t-12);font-weight:700;color:var(--ink-2);border-bottom:1px solid var(--ink);white-space:nowrap;vertical-align:bottom}
+td.num,th.num{text-align:right;white-space:nowrap}
+td small{display:block;font-size:var(--t-12);color:var(--ink-3)}
+tr.is-key td{font-weight:700}
+.nowrap{white-space:nowrap}
+tfoot td{border-bottom:0;border-top:1px solid var(--ink);font-weight:700}
+/* 열이 5개를 넘는 표는 휴대폰에서 줄마다 묶음으로 바꾼다: td 에 data-label */
+@media (max-width:559px){
+  .table--stack thead{display:none}
+  .table--stack tr{display:grid;grid-template-columns:1fr 1fr;gap:2px var(--s-4);padding:var(--s-3) 0;border-bottom:1px solid var(--line)}
+  .table--stack td{padding:0;border:0;text-align:left}
+  .table--stack td:first-child{grid-column:1/-1;font-weight:700}
+  .table--stack td[data-label]::before{content:attr(data-label);display:block;font-size:var(--t-12);font-weight:400;color:var(--ink-3)}
+}
+
+/* 9. 인용·코드·콜아웃·체크리스트·목차 --------------------------------- */
+.quote{padding-left:var(--s-4);border-left:2px solid var(--ink);font-size:var(--t-18);font-weight:600;line-height:1.6}
+.quote cite{display:block;margin-top:var(--s-2);font-size:var(--t-13);font-weight:400;font-style:normal;color:var(--ink-2)}
+code{font-family:var(--mono);font-size:.9em;background:var(--surface-2);border-radius:var(--r-1);padding:1px 5px}
+pre.code{padding:var(--s-3) var(--s-4);background:var(--surface-2);border-radius:var(--r-2);
+  font:400 var(--t-15)/1.65 var(--mono);white-space:pre-wrap;word-break:break-word;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+pre.code code{background:none;padding:0;font-size:inherit}
+.callout{display:flex;flex-direction:column;gap:var(--s-1);padding:var(--s-3) var(--s-4);border:1px solid var(--line);border-radius:var(--r-2);background:var(--surface)}
+.callout-label{font-size:var(--t-12);font-weight:700;color:var(--ink-2);letter-spacing:.02em}
+.callout--accent{border-color:transparent;background:var(--accent-soft);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.callout--accent .callout-label{color:var(--accent-ink)}
+.callout--warn{border-color:transparent;background:var(--warn-soft)}
+.callout--warn .callout-label{color:var(--warn)}
+.check{display:flex;flex-direction:column}
+.check li{border-bottom:1px solid var(--line)}
+.check li:first-child{border-top:1px solid var(--ink)}
+.check label{display:flex;gap:var(--s-3);align-items:flex-start;padding:var(--s-3) 0;cursor:pointer}
+.check input{flex:none;width:20px;height:20px;margin:3px 0 0;accent-color:var(--ink)}
+.check small{display:block;font-size:var(--t-13);color:var(--ink-2)}
+.toc{counter-reset:toc;border-top:1px solid var(--ink)}
+.toc li{counter-increment:toc;border-bottom:1px solid var(--line)}
+.toc a{display:flex;gap:var(--s-3);align-items:baseline;padding:var(--s-3) 0;text-decoration:none;font-weight:600}
+.toc a::before{content:counter(toc,decimal-leading-zero);flex:none;width:1.8em;font-size:var(--t-13);font-weight:400;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.toc a span{margin-left:auto;flex:none;font-size:var(--t-13);font-weight:400;color:var(--ink-3)}
+.prose{display:flex;flex-direction:column;gap:var(--s-3)}
+.prose strong{font-weight:700}
+.bullets{display:flex;flex-direction:column;gap:6px;padding-left:1.1em;list-style:disc}
+.bullets li::marker{color:var(--ink-3)}
+
+/* 10. 차트 (인라인 SVG) ---------------------------------------------- */
+.chart{display:flex;flex-direction:column;gap:var(--s-2);position:relative}
+.chart-title{font-size:var(--t-15);font-weight:700}
+.chart-note{font-size:var(--t-12);color:var(--ink-3)}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font:400 12px var(--font);fill:var(--chart-text);font-variant-numeric:tabular-nums}
+.chart .c-label{font-size:13px;fill:var(--ink)}
+.chart .c-value{font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.chart .c-grid{stroke:var(--chart-grid);stroke-width:1}
+.chart .c-axis{stroke:var(--chart-axis);stroke-width:1}
+.chart .c-1{fill:var(--chart-1)} .chart .c-2{fill:var(--chart-2)} .chart .c-mute{fill:var(--chart-mute)}
+.chart .c-line-1{fill:none;stroke:var(--chart-1);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .c-line-2{fill:none;stroke:var(--chart-2);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .c-hit{fill:transparent;cursor:default}
+.chart .c-hit:hover + .c-1,.chart g:hover > .c-1{opacity:.82}
+.legend{display:flex;flex-wrap:wrap;gap:var(--s-1) var(--s-4);font-size:var(--t-13);color:var(--ink-2)}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px;background:var(--chart-1)}
+.legend .l-2{background:var(--chart-2)} .legend .l-mute{background:var(--chart-mute)}
+.tip{position:absolute;z-index:5;pointer-events:none;padding:6px 10px;border:1px solid var(--line);border-radius:var(--r-2);
+  background:var(--surface);box-shadow:var(--shadow-pop);font-size:var(--t-13);line-height:1.45;white-space:nowrap}
+.tip b{display:block}
+
+/* 11. 하단 정보: 세 견본 공통. 항목 다섯 개를 모두 채운다 --------------- */
+.foot{border-top:2px solid var(--ink);padding-block:var(--s-5) var(--s-7);font-size:var(--t-13);line-height:1.55}
+.foot .wrap{display:flex;flex-direction:column;gap:var(--s-4)}
+.foot-grid{display:grid;grid-template-columns:4.5em 1fr;gap:6px var(--s-3)}
+.foot-grid dt{color:var(--ink-3)}
+.foot-grid dd{min-width:0;font-variant-numeric:tabular-nums}
+.foot-note{color:var(--ink-2)}
+.foot-home{align-self:flex-start;font-weight:700;text-decoration:none;border-bottom:1px solid var(--ink);padding-bottom:1px}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* tokens:end */
+
+
+/* 요약서 배치: 화면에서는 표지가 첫 화면의 대부분을 차지하고 제목이 아래에 놓인다 */
+.cover--page .cover-in{min-height:min(64vh,520px)}
+.cover--page .cover-title{margin-top:auto;padding-top:var(--s-8)}
+.guide{font-size:17px}
+.step-head{display:flex;flex-direction:column;gap:2px;padding-top:var(--s-4);border-top:2px solid var(--ink)}
+
+/* 인쇄(A4): 표지는 여백 없는 한 장, 본문은 여백 있는 쪽 */
+@page{size:A4;margin:18mm 17mm 20mm}
+@page cover{size:A4;margin:0}
+@media print{
+  :root{--bg:#ffffff;--gutter:0px;--wrap:none}
+  body{font-size:10.5pt}
+  .guide{font-size:10.5pt}
+  .cover--page{page:cover;break-after:page;height:297mm;overflow:hidden}
+  .cover--page .cover-in{box-sizing:border-box;height:297mm;min-height:0;max-width:none;padding:20mm 18mm 18mm}
+  .cover--page .cover-top{font-size:11pt}
+  .cover--page .cover-kind{font-size:10pt;padding:1mm 3mm}
+  .cover--page .cover-title{font-size:40pt;max-width:150mm}
+  .cover--page .cover-desc{font-size:13pt;margin-top:5mm}
+  .cover--page .cover-meta{font-size:10pt;margin-top:14mm;padding-top:4mm}
+  .main{padding-block:0 8mm;gap:9mm}
+  .sec{gap:3.5mm;break-inside:avoid}
+  .sec-title{font-size:15pt}
+  .lead{font-size:12pt}
+  .step-head,.sec-title,.sub-title,.eyebrow{break-after:avoid}
+  pre.code,.callout,table,.quote,.check li,.toc li{break-inside:avoid}
+  pre.code{font-size:9.5pt}
+  table{font-size:10pt}
+  .toc a span{display:none}
+  .foot{padding-block:5mm 0;font-size:9pt;break-inside:avoid}
+  a{text-decoration:none}
+}
+.steps{counter-reset:st;display:flex;flex-direction:column;border-top:1px solid var(--ink)}
+.steps li{counter-increment:st;display:grid;grid-template-columns:2em 1fr;gap:var(--s-2);padding:var(--s-3) 0;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(st);font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink-3)}
+.steps b{display:block}
+.steps small{display:block;font-size:var(--t-13);color:var(--ink-2);line-height:1.55}
+@media print{.steps li{break-inside:avoid}.main > .sec{break-inside:auto}.bullets li{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header class="cover cover--page">
+  <div class="wrap cover-in">
+    <div class="cover-top">
+      <p class="cover-acct"><b>@travel_junn_</b><span>해외여행 준비</span></p>
+      <p class="cover-kind">요약서</p>
+    </div>
+    <h1 class="cover-title">항공편 지연·결항&nbsp;보상 정리</h1>
+    <p class="cover-desc">지연·결항 때 받을 수 있는 것과 청구 순서를 적었습니다.</p>
+    <dl class="cover-meta">
+      <div><dt>기준일</dt><dd>2026.12.08</dd></div>
+      <div><dt>구분</dt><dd>무료 자료</dd></div>
+      <div><dt>분량</dt><dd>읽는 데 6분</dd></div>
+    </dl>
+  </div>
+</header>
+
+<main class="wrap main guide">
+  <section class="sec">
+    <p class="lead">출발 게이트 앞에서 '지연'이 뜨면 대부분 그냥 기다립니다. 그런데 몇 시간 늦었는지, 왜 늦었는지, 어디서 출발한 편인지에 따라 받을 수 있는 것이 정해져 있습니다. 숫자는 공식 기준에서 확인한 것만 적었습니다.</p>
+    <div class="callout callout--accent">
+      <span class="callout-label">한눈에</span>
+      <ul class="bullets">
+        <li>국내 기준으로 국제선이 <strong>2시간 넘게 늦게 도착</strong>하면 그 구간 운임의 <strong>10~30%</strong>가 배상 기준입니다.</li>
+        <li>날씨·공항 사정·예견 못 한 안전 정비 등은 항공사가 <strong>입증하면</strong> 배상에서 빠집니다.</li>
+        <li><strong>유럽에서 출발하는 편</strong>(유럽 항공사는 유럽 도착편도)은 3시간 이상 늦게 도착하면 거리별 <strong>€250·€400·€600</strong> 보상 규정이 따로 있습니다.</li>
+        <li>공항에서 <strong>지연·결항 확인서와 영수증</strong>을 챙겨야 나중에 청구할 수 있습니다.</li>
+      </ul>
+    </div>
+  </section>
+
+  <nav class="sec" aria-labelledby="toc-title">
+    <h2 class="eyebrow" id="toc-title">목차</h2>
+    <ol class="toc">
+      <li><a href="#s1">공항에서 바로 할 일<span>4단계</span></a></li>
+      <li><a href="#s2">국내 기준: 국제선<span>지연·결항</span></a></li>
+      <li><a href="#s3">국내 기준: 국내선<span>지연·결항</span></a></li>
+      <li><a href="#s4">배상에서 빠지는 사유<span>면책</span></a></li>
+      <li><a href="#s5">유럽 출발편: EU261<span>현행·개정</span></a></li>
+      <li><a href="#s6">청구하는 순서<span>4단계</span></a></li>
+      <li><a href="#s7">챙길 것<span>체크리스트</span></a></li>
+    </ol>
+  </nav>
+
+  <section class="sec" id="s1">
+    <div class="step-head">
+      <p class="eyebrow">공항에서</p>
+      <h2 class="sec-title">공항에서 바로 할 일</h2>
+    </div>
+    <ol class="steps">
+      <li><span><b>지연 사유와 예상 출발 시각을 묻는다</b><small>카운터나 게이트 직원에게 "사유가 무엇인지"를 묻고 들은 내용을 메모합니다. 사유가 배상 여부를 가릅니다.</small></span></li>
+      <li><span><b>지연·결항 확인서를 받는다</b><small>편명, 원래 시각, 실제 시각, 사유가 적힌 문서. 영문으로 'Delay Certificate'. 항공사 누리집에서 나중에 받을 수 있는 곳도 있습니다.</small></span></li>
+      <li><span><b>식사·숙소를 주는지 묻는다</b><small>쿠폰이나 숙소를 받지 못해 직접 썼다면 영수증을 모두 남깁니다. 보험·항공사 청구 근거가 됩니다.</small></span></li>
+      <li><span><b>도착 시각을 기록한다</b><small>배상 기준은 <strong>목적지에 도착한 시각</strong>입니다. 문이 열린 시각을 휴대폰으로 찍어 두면 좋습니다.</small></span></li>
+    </ol>
+  </section>
+
+  <section class="sec" id="s2">
+    <div class="step-head">
+      <p class="eyebrow">국내 기준 · 국제여객</p>
+      <h2 class="sec-title">국제선이 늦거나 결항됐을 때</h2>
+    </div>
+    <p>공정거래위원회 소비자분쟁해결기준(항공 · 국제여객)의 내용입니다. 항공사와 승객이 따로 정한 것이 없을 때 합의·권고의 기준으로 쓰입니다. 자동으로 입금되는 돈이 아니라 청구할 때 근거가 되는 기준입니다.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>지연 도착</th><th>배상 기준</th></tr></thead>
+        <tbody>
+          <tr><td class="nowrap">2~4시간</td><td>지연된 구간 운임의 <b>10%</b></td></tr>
+          <tr><td class="nowrap">4~12시간</td><td>지연된 구간 운임의 <b>20%</b></td></tr>
+          <tr><td class="nowrap">12시간 초과</td><td>지연된 구간 운임의 <b>30%</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">머물러야 하면 적정한 숙식비 등 경비 부담이 함께 들어갑니다. 운임은 실제 낸 항공 운임이고 유류할증료·공항이용료 같은 세금·수수료는 빠집니다.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>대체편 도착</th><th class="num">단거리</th><th class="num">장거리</th></tr></thead>
+        <tbody>
+          <tr><td>2시간 이후 ~ 4시간 이내</td><td class="num">USD 200</td><td class="num">USD 300</td></tr>
+          <tr><td>4시간 초과</td><td class="num">USD 400</td><td class="num">USD 600</td></tr>
+          <tr><td>대체편을 못 받음</td><td class="num" colspan="2">해당 구간 운임 환급 + USD 600</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">결항·초과판매(오버부킹)로 원래 편을 못 탄 경우입니다. 단거리는 운항 4시간 이내, 장거리는 4시간 초과 구간이며, 운항 시간 4시간은 운항 거리 3,500km 와 같은 것으로 봅니다. 금액은 상한이며 숙식 제공분이 포함됩니다. 각 항공사 탑승 수속 마감 뒤에 도착한 승객은 대상이 아닙니다.</p>
+  </section>
+
+  <section class="sec" id="s3">
+    <div class="step-head">
+      <p class="eyebrow">국내 기준 · 국내여객</p>
+      <h2 class="sec-title">국내선이 늦거나 결항됐을 때</h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>상황</th><th>배상 기준</th></tr></thead>
+        <tbody>
+          <tr><td>지연 도착 1~2시간</td><td>지연된 구간 운임의 <b>10%</b></td></tr>
+          <tr><td>지연 도착 2~3시간</td><td>지연된 구간 운임의 <b>20%</b></td></tr>
+          <tr><td>지연 도착 3시간 이상</td><td>지연된 구간 운임의 <b>30%</b></td></tr>
+          <tr><td>결항, 대체편 1~3시간 뒤 <small>12시간 안에 다른 항공사 편 포함</small></td><td>못 탄 구간 운임의 <b>20%</b></td></tr>
+          <tr><td>결항, 대체편 3시간 이상 뒤</td><td>못 탄 구간 운임의 <b>30%</b></td></tr>
+          <tr><td>대체편을 못 받음</td><td>해당 구간 운임 환급 + 머물러야 하면 숙식비 등</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec" id="s4">
+    <div class="step-head">
+      <p class="eyebrow">면책</p>
+      <h2 class="sec-title">배상에서 빠지는 사유</h2>
+    </div>
+    <p>아래 사유는 <strong>항공사가 입증해야</strong> 빠집니다. "정비 때문"이라는 말만으로 끝나는 것이 아니니, 어떤 정비였는지 확인서에 적어 달라고 하세요.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>사유</th><th>뜻</th></tr></thead>
+        <tbody>
+          <tr><td>기상 사정</td><td>항공기가 뜰 수 없는 날씨</td></tr>
+          <tr><td>공항 사정</td><td>공항 시설 문제로 항공사가 운항할 수 없는 경우</td></tr>
+          <tr><td>항공기 접속 관계</td><td>앞 구간의 지연·결항이 이어진 경우</td></tr>
+          <tr><td>정해진 항공기 점검</td><td>국토교통부가 승인한 정비 기준에 따른 점검</td></tr>
+          <tr><td>안전 운항을 위한 예견 못 한 조치</td><td>합리적인 조치로도 막을 수 없었던 경우</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <span class="callout-label">보험</span>
+      <p>배상에서 빠지는 사유라도 여행자보험의 '항공기 지연' 보장은 따로 받을 수 있습니다. 몇 시간부터, 얼마까지인지는 가입한 약관마다 달라 증권을 확인하세요.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="s5">
+    <div class="step-head">
+      <p class="eyebrow">유럽연합 규정</p>
+      <h2 class="sec-title">유럽 출발편: EU261</h2>
+    </div>
+    <p>유럽연합 규정 261/2004는 <strong>유럽연합 공항에서 출발하는 모든 편</strong>, 그리고 <strong>유럽연합 항공사가 운항해 유럽에 도착하는 편</strong>에 적용됩니다. 인천→유럽 구간은 유럽 항공사일 때만, 유럽→인천 구간은 어느 항공사든 대상입니다.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>비행 거리</th><th class="num">보상액</th></tr></thead>
+        <tbody>
+          <tr><td>1,500km 이하</td><td class="num">€250</td></tr>
+          <tr><td>1,500~3,500km</td><td class="num">€400</td></tr>
+          <tr><td>3,500km 초과 <small>유럽↔한국 구간</small></td><td class="num">€600</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="bullets">
+      <li>목적지에 <strong>3시간 이상 늦게 도착</strong>했거나, 출발 14일 전보다 늦게 결항 통보를 받았거나, 탑승을 거절당했을 때입니다.</li>
+      <li>3,500km 초과 구간에서 3~4시간 늦게 도착하면 절반으로 줄 수 있습니다.</li>
+      <li>기다리는 동안 식사·음료, 필요하면 숙소와 공항까지 교통을 받을 권리가 있습니다. 5시간 이상 늦으면 탑승하지 않고 환불을 고를 수 있습니다.</li>
+      <li>악천후·파업·안전 문제 같은 '특별한 사정'이면 금전 보상은 빠지지만, 식사·숙소 같은 돌봄은 받습니다.</li>
+    </ul>
+    <div class="callout callout--warn">
+      <span class="callout-label">개정</span>
+      <p>개정 규정(EU) 2026/2202가 2026.10.02 관보에 실렸고 <strong>2027.10.23부터 적용</strong>됩니다. 유럽의회 안내에 따르면 보상 기준 3시간은 유지됩니다. 보상액·감액 방식 등 세부는 보도마다 표현이 달라 이 자료에 적지 않았습니다. 2027.10.23 이후 여행은 그때의 공식 안내를 확인하세요.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="s6">
+    <div class="step-head">
+      <p class="eyebrow">청구</p>
+      <h2 class="sec-title">청구하는 순서</h2>
+    </div>
+    <ol class="steps">
+      <li><span><b>항공사에 서면으로 청구한다</b><small>누리집 고객의 소리·이메일로 편명, 날짜, 지연 시간, 확인서와 영수증 사본을 보내고 위 기준 중 어느 것을 근거로 하는지 적습니다.</small></span></li>
+      <li><span><b>답이 없거나 거절되면 1372 소비자상담센터</b><small>국내 항공사이거나 국내에서 산 항공권이면 상담 뒤 한국소비자원 피해구제로 이어갈 수 있습니다.</small></span></li>
+      <li><span><b>유럽 출발편은 유럽 쪽 절차도 있다</b><small>항공사가 답하지 않으면 출발한 나라의 항공 승객 권리 담당 기관에 신고할 수 있습니다. 유럽연합 '여행자 권리' 안내에서 나라별 기관을 찾습니다.</small></span></li>
+      <li><span><b>여행자보험은 따로 청구한다</b><small>항공사 배상과 별개입니다. 확인서·영수증·탑승권이 필요합니다.</small></span></li>
+    </ol>
+  </section>
+
+  <section class="sec" id="s7">
+    <div class="step-head">
+      <p class="eyebrow">체크리스트</p>
+      <h2 class="sec-title">챙길 것</h2>
+    </div>
+    <ul class="check">
+      <li><label><input type="checkbox" id="c1"><span>탑승권·전자항공권(e-티켓) 영수증<small>낸 운임을 보여 주는 문서</small></span></label></li>
+      <li><label><input type="checkbox" id="c2"><span>지연·결항 확인서<small>사유와 시각이 적힌 것</small></span></label></li>
+      <li><label><input type="checkbox" id="c3"><span>실제 도착 시각 기록<small>사진·앱 화면</small></span></label></li>
+      <li><label><input type="checkbox" id="c4"><span>식사·숙소·교통 영수증</span></label></li>
+      <li><label><input type="checkbox" id="c5"><span>항공사 안내 문자·메일 저장<small>결항 통보를 받은 날짜가 중요합니다</small></span></label></li>
+      <li><label><input type="checkbox" id="c6"><span>여행자보험 증권 번호와 긴급 연락처</span></label></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <dl class="foot-grid">
+      <dt>계정</dt><dd>@travel_junn_</dd>
+      <dt>기준일</dt><dd>2026.12.08</dd>
+      <dt>출처</dt><dd>공정거래위원회 소비자분쟁해결기준 별표 운수업 중 항공(국내여객·국제여객), 항공정보포털(airportal.go.kr) 게시본; 유럽연합 규정 (EC) 261/2004; 유럽의회 입법 안내(Legislative Train, 2026.11.20 갱신) — 개정 규정 (EU) 2026/2202 공포·적용일. 2026.12.08 확인</dd>
+    </dl>
+    <p class="foot-note">기준과 규정은 바뀔 수 있고 실제 배상은 항공사 약관과 사정에 따라 달라집니다. 출발 전과 청구 전에 항공사·공정거래위원회·유럽연합 공식 안내를 확인하세요.</p>
+    <a class="foot-home" href="https://nanatraveler.github.io/">nanatraveler.github.io 다른 무료 자료 보기</a>
+  </div>
+</footer>
+<script>
+(function(){var K='nt-flight-delay-rights';var s={};try{s=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
+[].forEach.call(document.querySelectorAll('.check input'),function(c){c.checked=!!s[c.id];c.addEventListener('change',function(){s[c.id]=c.checked;try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}})});})();
+</script>
+</body>
+</html>
