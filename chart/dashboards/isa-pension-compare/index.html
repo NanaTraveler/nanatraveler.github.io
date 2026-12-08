@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="ko" data-account="chart">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ISA·연금저축·IRP 비교표</title>
+<meta name="description" content="ISA·연금저축·IRP의 납입 한도, 세액공제, 수익 세금, 인출 조건을 나란히 보고 올해 세액공제를 어림하는 한눈표">
+<style>
+/* tokens:start */
+/* NanaTraveler design system v1.0 (2026-11-16)
+   원본은 이 파일 하나. 견본 HTML 안의 tokens:start ~ tokens:end 구간은 이 파일의 복사본이다.
+   고치려면 여기서 고치고 python3 shared/design/sync.py 를 돌린다.
+   구성: 색판 표지(계정색 한 면) + 중립 본문 + 선으로 나눈 격자. 장식 없음. */
+
+/* 1. 토큰 ------------------------------------------------------------ */
+:root{
+  /* 글꼴 */
+  --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"D2Coding",monospace;
+
+  /* 글자 크기 단계 (이 8개만 쓴다) */
+  --t-12:12px; --t-13:13px; --t-15:15px; --t-16:16px; --t-18:18px; --t-22:22px; --t-28:28px; --t-40:40px;
+  --t-cover:clamp(32px,8.6vw,54px);
+  --lh-tight:1.2; --lh-head:1.35; --lh-body:1.7;
+
+  /* 간격 단계 (4의 배수) */
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px; --s-7:48px; --s-8:72px;
+  --gutter:20px;
+  --wrap:720px;
+
+  /* 반경·그림자: 반경은 작게, 그림자는 떠 있는 것(툴팁)에만 */
+  --r-1:3px; --r-2:6px; --r-3:10px;
+  --shadow-pop:0 6px 20px rgba(15,18,22,.12);
+
+  /* 중립색 (라이트) */
+  --bg:#f4f5f6; --surface:#ffffff; --surface-2:#eaecee;
+  --ink:#14171a; --ink-2:#4d545c; --ink-3:#6b727b;
+  --line:#dfe2e6; --line-2:#c3c8ce;
+  --btn:#14171a; --on-btn:#ffffff;
+
+  /* 계정색 원재료: 계정이 없으면 먹색 */
+  --a-plate:#14171a;            /* 표지 면. 흰 글자와 4.5:1 이상 */
+  --a-ink-l:#14171a; --a-ink-d:#eceef1;      /* 본문 위 강조 글자·선 */
+  --a-soft-l:#eaecee; --a-soft-d:#22262b;    /* 옅은 강조 바탕 */
+  --a-chart-l:#4d545c; --a-chart-d:#a4abb4;  /* 차트 주 계열 */
+
+  /* 실제로 쓰는 강조 토큰 */
+  --accent:var(--a-plate); --on-accent:#ffffff; --on-accent-2:rgba(255,255,255,.86); --on-accent-line:rgba(255,255,255,.38);
+  --accent-ink:var(--a-ink-l);
+  --accent-soft:var(--a-soft-l);
+
+  /* 보조색 1개 (비교 대상·하락) */
+  --second:#2f6fd0;
+
+  /* 상태색: 계정색과 별개. 반드시 글자 표지와 함께 */
+  --good:#1a7a4c; --warn:#8f5500; --bad:#b3162f;
+  --good-soft:#e3f3ea; --warn-soft:#faefd9; --bad-soft:#fde9ec;
+
+  /* 차트 */
+  --chart-1:var(--a-chart-l); --chart-2:var(--second); --chart-mute:#aeb4bb;
+  --chart-grid:#e3e6e9; --chart-axis:#c3c8ce; --chart-text:#4d545c;
+  --up:#c41d37; --down:#2f6fd0;   /* 국내 관례: 상승 빨강, 하락 파랑 */
+}
+[data-account="edu"]{
+  --a-plate:#a86400; --a-ink-l:#8f5500; --a-ink-d:#f2b24a;
+  --a-soft-l:#f8eeda; --a-soft-d:#30240e; --a-chart-l:#a86400; --a-chart-d:#c28419;
+}
+[data-account="chart"]{
+  --a-plate:#c41d37; --a-ink-l:#b3162f; --a-ink-d:#ff7a8a;
+  --a-soft-l:#fceaed; --a-soft-d:#35181d; --a-chart-l:#c41d37; --a-chart-d:#e2586b;
+}
+[data-account="travel"]{
+  --a-plate:#00806a; --a-ink-l:#006b59; --a-ink-d:#45d1b0;
+  --a-soft-l:#e1f2ee; --a-soft-d:#0f2c27; --a-chart-l:#00806a; --a-chart-d:#22ab8c;
+}
+/* 다크: 아래 두 블록은 값이 같아야 한다 */
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0f1113; --surface:#181b1f; --surface-2:#22262b;
+    --ink:#eceef1; --ink-2:#a4abb4; --ink-3:#8a929b;
+    --line:#2a2f35; --line-2:#3d444c;
+    --btn:#eceef1; --on-btn:#14171a;
+    --accent-ink:var(--a-ink-d); --accent-soft:var(--a-soft-d);
+    --second:#5a8ee6;
+    --good:#4cc38a; --warn:#f2b24a; --bad:#ff7a8a;
+    --good-soft:#12291d; --warn-soft:#30240e; --bad-soft:#35181d;
+    --chart-1:var(--a-chart-d); --chart-mute:#59616a;
+    --chart-grid:#262b30; --chart-axis:#3d444c; --chart-text:#a4abb4;
+    --up:#e2586b; --down:#5a8ee6;
+    --shadow-pop:0 6px 20px rgba(0,0,0,.5);
+  }
+  :root:not([data-theme="light"]):not([data-account]){ --accent:#22262b; }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0f1113; --surface:#181b1f; --surface-2:#22262b;
+  --ink:#eceef1; --ink-2:#a4abb4; --ink-3:#8a929b;
+  --line:#2a2f35; --line-2:#3d444c;
+  --btn:#eceef1; --on-btn:#14171a;
+  --accent-ink:var(--a-ink-d); --accent-soft:var(--a-soft-d);
+  --second:#5a8ee6;
+  --good:#4cc38a; --warn:#f2b24a; --bad:#ff7a8a;
+  --good-soft:#12291d; --warn-soft:#30240e; --bad-soft:#35181d;
+  --chart-1:var(--a-chart-d); --chart-mute:#59616a;
+  --chart-grid:#262b30; --chart-axis:#3d444c; --chart-text:#a4abb4;
+  --up:#e2586b; --down:#5a8ee6;
+  --shadow-pop:0 6px 20px rgba(0,0,0,.5);
+}
+:root[data-theme="dark"]:not([data-account]){ --accent:#22262b; }
+
+/* 2. 바탕 ------------------------------------------------------------ */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 var(--t-16)/var(--lh-body) var(--font);
+  word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,ol,dl,dd,figure,blockquote,pre{margin:0}
+ul,ol{padding:0;list-style:none}
+h1,h2,h3{text-wrap:balance;letter-spacing:-.02em;line-height:var(--lh-head)}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}
+.num,table,input,output{font-variant-numeric:tabular-nums}
+.wrap{max-width:var(--wrap);margin-inline:auto;
+  padding-left:max(var(--gutter),env(safe-area-inset-left,0px));
+  padding-right:max(var(--gutter),env(safe-area-inset-right,0px))}
+.stack{display:flex;flex-direction:column;gap:var(--s-4)}
+.stack > *{min-width:0}
+
+/* 3. 표지 헤더: 세 견본 공통. 구조와 순서를 바꾸지 않는다 ------------- */
+.cover{background:var(--accent);color:var(--on-accent);
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
+.cover-in{display:flex;flex-direction:column;padding-block:var(--s-5) var(--s-4)}
+.cover-top{display:flex;justify-content:space-between;align-items:center;gap:var(--s-3);font-size:var(--t-13);line-height:1.4}
+.cover-acct{display:flex;flex-wrap:wrap;gap:0 var(--s-2);min-width:0}
+.cover-acct b{font-weight:700}
+.cover-acct span{color:var(--on-accent-2)}
+.cover-kind{flex:none;border:1px solid var(--on-accent);border-radius:var(--r-1);padding:2px 8px;font-size:var(--t-12);font-weight:700;letter-spacing:.02em}
+.cover-title{margin-top:var(--s-8);font-size:var(--t-cover);font-weight:800;line-height:var(--lh-tight);letter-spacing:-.035em}
+.cover-desc{margin-top:var(--s-3);max-width:34em;font-size:var(--t-16);line-height:1.55;color:var(--on-accent-2)}
+.cover-meta{display:flex;flex-wrap:wrap;gap:var(--s-1) var(--s-5);margin-top:var(--s-6);padding-top:var(--s-3);
+  border-top:1px solid var(--on-accent-line);font-size:var(--t-13);line-height:1.4}
+.cover-meta div{display:flex;gap:var(--s-2)}
+.cover-meta dt{color:var(--on-accent-2)}
+.cover-meta dd{font-weight:600;font-variant-numeric:tabular-nums}
+
+/* 4. 본문 구획 ------------------------------------------------------- */
+.main{padding-block:var(--s-6) var(--s-7);display:flex;flex-direction:column;gap:var(--s-7)}
+.sec{display:flex;flex-direction:column;gap:var(--s-4)}
+.sec > *{min-width:0}
+.eyebrow{font-size:var(--t-13);font-weight:700;color:var(--ink-3);letter-spacing:.01em}
+.sec-title{font-size:var(--t-22);font-weight:750}
+.sub-title{font-size:var(--t-18);font-weight:700}
+.lead{font-size:var(--t-18);line-height:1.6;color:var(--ink-2)}
+.muted{color:var(--ink-2)}
+.small{font-size:var(--t-13);line-height:1.55;color:var(--ink-2)}
+.rule{border:0;border-top:1px solid var(--line)}
+.rule--ink{border-top:2px solid var(--ink)}
+.link{color:var(--accent-ink);text-underline-offset:3px}
+
+/* 면: 입력 영역·결과 영역처럼 "따로 떨어진 물건"에만 쓴다 */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-3);padding:var(--s-4)}
+@media (min-width:720px){.panel{padding:var(--s-5)}}
+
+/* 5. 배지 ------------------------------------------------------------ */
+.badge{display:inline-flex;align-items:center;gap:var(--s-1);border:1px solid var(--line-2);border-radius:var(--r-1);
+  padding:1px 7px;font-size:var(--t-12);font-weight:700;line-height:1.6;color:var(--ink-2);white-space:nowrap}
+.badge--solid{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.badge--good{background:var(--good-soft);border-color:transparent;color:var(--good)}
+.badge--warn{background:var(--warn-soft);border-color:transparent;color:var(--warn)}
+.badge--bad{background:var(--bad-soft);border-color:transparent;color:var(--bad)}
+
+/* 6. 버튼·입력 ------------------------------------------------------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);min-height:48px;padding:0 var(--s-5);
+  border:1px solid var(--btn);border-radius:var(--r-2);background:var(--btn);color:var(--on-btn);
+  font:700 var(--t-16)/1 var(--font);text-decoration:none;cursor:pointer}
+.btn:hover{opacity:.88}
+.btn--accent{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn--ghost{background:transparent;border-color:var(--line-2);color:var(--ink)}
+.btn--block{width:100%}
+.fields{display:grid;gap:var(--s-4);grid-template-columns:1fr}
+@media (min-width:560px){.fields{grid-template-columns:1fr 1fr}}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label,.field-label{font-size:var(--t-13);font-weight:700;color:var(--ink-2)}
+.field-box{display:flex;align-items:center;border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--surface)}
+.field-box:focus-within{border-color:var(--accent-ink);box-shadow:0 0 0 1px var(--accent-ink)}
+.field-box input,.field-box select{flex:1;min-width:0;height:48px;padding:0 var(--s-3);border:0;background:transparent;color:var(--ink);
+  font:600 var(--t-18)/1 var(--font);outline:0}
+.field-box input{text-align:right}
+.field-box select{font-size:var(--t-16)}
+.field-unit{flex:none;padding-right:var(--s-3);font-size:var(--t-15);color:var(--ink-3)}
+.field-help{font-size:var(--t-12);color:var(--ink-3);line-height:1.5}
+/* 고르기(필터): 켜진 것은 먹색. 강조색을 쓰지 않는다 */
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:36px;padding:0 var(--s-3);border:1px solid var(--line-2);border-radius:var(--r-2);background:transparent;color:var(--ink-2);
+  font:600 var(--t-15)/1 var(--font);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--btn);border-color:var(--btn);color:var(--on-btn)}
+
+/* 7. 숫자 타일: 둥근 카드 대신 선으로 나눈 격자 ----------------------- */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r-2);overflow:hidden}
+@media (min-width:720px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stats.stats--2{grid-template-columns:1fr 1fr}
+.stat{display:flex;flex-direction:column;gap:2px;min-width:0;padding:var(--s-3) var(--s-4);background:var(--surface)}
+.stat dt{font-size:var(--t-13);color:var(--ink-2)}
+.stat dd{font-size:var(--t-22);font-weight:750;letter-spacing:-.02em;line-height:1.3;font-variant-numeric:tabular-nums}
+.stat dd small{margin-left:2px;font-size:var(--t-13);font-weight:600;color:var(--ink-2);letter-spacing:0}
+.stat .stat-note{font-size:var(--t-12);color:var(--ink-3);line-height:1.4}
+/* 가장 중요한 결과 하나 */
+.key{display:flex;flex-direction:column;gap:2px}
+.key-label{font-size:var(--t-13);font-weight:700;color:var(--ink-2)}
+.key-value{font-size:var(--t-40);font-weight:800;letter-spacing:-.035em;line-height:1.15;color:var(--accent-ink);font-variant-numeric:tabular-nums}
+.key-value small{margin-left:4px;font-size:var(--t-18);font-weight:700;letter-spacing:0}
+
+/* 8. 표 -------------------------------------------------------------- */
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:var(--t-15);line-height:1.45}
+th,td{padding:10px 8px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{padding-left:0}
+th:last-child,td:last-child{padding-right:0}
+thead th{font-size:var(--t-12);font-weight:700;color:var(--ink-2);border-bottom:1px solid var(--ink);white-space:nowrap;vertical-align:bottom}
+td.num,th.num{text-align:right;white-space:nowrap}
+td small{display:block;font-size:var(--t-12);color:var(--ink-3)}
+tr.is-key td{font-weight:700}
+.nowrap{white-space:nowrap}
+tfoot td{border-bottom:0;border-top:1px solid var(--ink);font-weight:700}
+/* 열이 5개를 넘는 표는 휴대폰에서 줄마다 묶음으로 바꾼다: td 에 data-label */
+@media (max-width:559px){
+  .table--stack thead{display:none}
+  .table--stack tr{display:grid;grid-template-columns:1fr 1fr;gap:2px var(--s-4);padding:var(--s-3) 0;border-bottom:1px solid var(--line)}
+  .table--stack td{padding:0;border:0;text-align:left}
+  .table--stack td:first-child{grid-column:1/-1;font-weight:700}
+  .table--stack td[data-label]::before{content:attr(data-label);display:block;font-size:var(--t-12);font-weight:400;color:var(--ink-3)}
+}
+
+/* 9. 인용·코드·콜아웃·체크리스트·목차 --------------------------------- */
+.quote{padding-left:var(--s-4);border-left:2px solid var(--ink);font-size:var(--t-18);font-weight:600;line-height:1.6}
+.quote cite{display:block;margin-top:var(--s-2);font-size:var(--t-13);font-weight:400;font-style:normal;color:var(--ink-2)}
+code{font-family:var(--mono);font-size:.9em;background:var(--surface-2);border-radius:var(--r-1);padding:1px 5px}
+pre.code{padding:var(--s-3) var(--s-4);background:var(--surface-2);border-radius:var(--r-2);
+  font:400 var(--t-15)/1.65 var(--mono);white-space:pre-wrap;word-break:break-word;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+pre.code code{background:none;padding:0;font-size:inherit}
+.callout{display:flex;flex-direction:column;gap:var(--s-1);padding:var(--s-3) var(--s-4);border:1px solid var(--line);border-radius:var(--r-2);background:var(--surface)}
+.callout-label{font-size:var(--t-12);font-weight:700;color:var(--ink-2);letter-spacing:.02em}
+.callout--accent{border-color:transparent;background:var(--accent-soft);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.callout--accent .callout-label{color:var(--accent-ink)}
+.callout--warn{border-color:transparent;background:var(--warn-soft)}
+.callout--warn .callout-label{color:var(--warn)}
+.check{display:flex;flex-direction:column}
+.check li{border-bottom:1px solid var(--line)}
+.check li:first-child{border-top:1px solid var(--ink)}
+.check label{display:flex;gap:var(--s-3);align-items:flex-start;padding:var(--s-3) 0;cursor:pointer}
+.check input{flex:none;width:20px;height:20px;margin:3px 0 0;accent-color:var(--ink)}
+.check small{display:block;font-size:var(--t-13);color:var(--ink-2)}
+.toc{counter-reset:toc;border-top:1px solid var(--ink)}
+.toc li{counter-increment:toc;border-bottom:1px solid var(--line)}
+.toc a{display:flex;gap:var(--s-3);align-items:baseline;padding:var(--s-3) 0;text-decoration:none;font-weight:600}
+.toc a::before{content:counter(toc,decimal-leading-zero);flex:none;width:1.8em;font-size:var(--t-13);font-weight:400;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.toc a span{margin-left:auto;flex:none;font-size:var(--t-13);font-weight:400;color:var(--ink-3)}
+.prose{display:flex;flex-direction:column;gap:var(--s-3)}
+.prose strong{font-weight:700}
+.bullets{display:flex;flex-direction:column;gap:6px;padding-left:1.1em;list-style:disc}
+.bullets li::marker{color:var(--ink-3)}
+
+/* 10. 차트 (인라인 SVG) ---------------------------------------------- */
+.chart{display:flex;flex-direction:column;gap:var(--s-2);position:relative}
+.chart-title{font-size:var(--t-15);font-weight:700}
+.chart-note{font-size:var(--t-12);color:var(--ink-3)}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font:400 12px var(--font);fill:var(--chart-text);font-variant-numeric:tabular-nums}
+.chart .c-label{font-size:13px;fill:var(--ink)}
+.chart .c-value{font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.chart .c-grid{stroke:var(--chart-grid);stroke-width:1}
+.chart .c-axis{stroke:var(--chart-axis);stroke-width:1}
+.chart .c-1{fill:var(--chart-1)} .chart .c-2{fill:var(--chart-2)} .chart .c-mute{fill:var(--chart-mute)}
+.chart .c-line-1{fill:none;stroke:var(--chart-1);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .c-line-2{fill:none;stroke:var(--chart-2);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .c-hit{fill:transparent;cursor:default}
+.chart .c-hit:hover + .c-1,.chart g:hover > .c-1{opacity:.82}
+.legend{display:flex;flex-wrap:wrap;gap:var(--s-1) var(--s-4);font-size:var(--t-13);color:var(--ink-2)}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px;background:var(--chart-1)}
+.legend .l-2{background:var(--chart-2)} .legend .l-mute{background:var(--chart-mute)}
+.tip{position:absolute;z-index:5;pointer-events:none;padding:6px 10px;border:1px solid var(--line);border-radius:var(--r-2);
+  background:var(--surface);box-shadow:var(--shadow-pop);font-size:var(--t-13);line-height:1.45;white-space:nowrap}
+.tip b{display:block}
+
+/* 11. 하단 정보: 세 견본 공통. 항목 다섯 개를 모두 채운다 --------------- */
+.foot{border-top:2px solid var(--ink);padding-block:var(--s-5) var(--s-7);font-size:var(--t-13);line-height:1.55}
+.foot .wrap{display:flex;flex-direction:column;gap:var(--s-4)}
+.foot-grid{display:grid;grid-template-columns:4.5em 1fr;gap:6px var(--s-3)}
+.foot-grid dt{color:var(--ink-3)}
+.foot-grid dd{min-width:0;font-variant-numeric:tabular-nums}
+.foot-note{color:var(--ink-2)}
+.foot-home{align-self:flex-start;font-weight:700;text-decoration:none;border-bottom:1px solid var(--ink);padding-bottom:1px}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* tokens:end */
+
+/* 이 파일만의 배치: 아래만 고친다 */
+.dash-grid{display:flex;flex-direction:column;gap:var(--s-7)}
+@media (min-width:900px){
+  :root{--wrap:1040px}
+  .dash-grid{display:grid;grid-template-columns:5fr 6fr;gap:var(--s-6);align-items:start}
+  .dash-grid > *{min-width:0}
+}
+.filters{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--s-3)}
+.main{gap:var(--s-5)}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-3);margin-bottom:var(--s-4)}
+.panel-head h2{font-size:var(--t-18);font-weight:700}
+.mt3{margin-top:var(--s-3)}
+@media (min-width:560px){.cmp td:first-child{white-space:nowrap}}
+@media (max-width:559px){.table--stack.cmp tr{grid-template-columns:1fr;gap:var(--s-2)}}
+</style>
+</head>
+<body>
+
+<header class="cover">
+  <div class="wrap cover-in">
+    <div class="cover-top">
+      <p class="cover-acct"><b>@chart_nana_</b><span>차트 · 리스크 관리</span></p>
+      <p class="cover-kind">대시보드</p>
+    </div>
+    <h1 class="cover-title">ISA·연금저축·IRP 비교표</h1>
+    <p class="cover-desc">세 절세 계좌의 한도·세금·인출 조건을 나란히 봅니다.</p>
+    <dl class="cover-meta">
+      <div><dt>기준일</dt><dd>2026.12.09</dd></div>
+      <div><dt>구분</dt><dd>무료 자료</dd></div>
+    </dl>
+  </div>
+</header>
+
+<main class="wrap main">
+
+  <div class="filters">
+    <div class="seg" id="view" role="group" aria-label="볼 항목 고르기">
+      <button type="button" aria-pressed="true" data-v="all">전체</button>
+      <button type="button" aria-pressed="false" data-v="in">넣을 때</button>
+      <button type="button" aria-pressed="false" data-v="tax">세금</button>
+      <button type="button" aria-pressed="false" data-v="out">뺄 때</button>
+    </div>
+    <span class="badge">2026.12.09 시행 기준</span>
+  </div>
+
+  <section class="sec" aria-labelledby="t-title">
+    <div>
+      <p class="eyebrow">현재 시행 중인 제도</p>
+      <h2 class="sec-title" id="t-title">세 계좌 한눈에 보기</h2>
+    </div>
+    <div class="table-wrap">
+      <table class="table--stack cmp">
+        <thead><tr><th>항목</th><th>ISA</th><th>연금저축</th><th>IRP</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="small">ISA는 개인종합자산관리계좌, IRP는 개인형 퇴직연금입니다. 서민형 ISA는 소득 기준을 채운 사람이 고르는 유형입니다. "확인 필요"는 공식 문서로 다시 확인하지 못한 칸입니다.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="in-title">
+    <div class="panel-head">
+      <h2 id="in-title">올해 세액공제 어림하기</h2>
+      <span class="badge">예시 값</span>
+    </div>
+    <form class="fields" id="calc" novalidate>
+      <div class="field">
+        <label for="f-inc">소득 구간</label>
+        <div class="field-box"><select id="f-inc">
+          <option value="0.165">총급여 5,500만원 이하</option>
+          <option value="0.132">총급여 5,500만원 초과</option>
+        </select></div>
+        <p class="field-help">근로소득만 있으면 총급여, 그 밖에는 종합소득 4,500만원이 기준입니다.</p>
+      </div>
+      <div class="field">
+        <label for="f-ps">연금저축에 넣은 돈</label>
+        <div class="field-box"><input id="f-ps" inputmode="numeric" value="400"><span class="field-unit">만원</span></div>
+      </div>
+      <div class="field">
+        <label for="f-irp">IRP에 넣은 돈</label>
+        <div class="field-box"><input id="f-irp" inputmode="numeric" value="300"><span class="field-unit">만원</span></div>
+        <p class="field-help">회사가 넣어 준 퇴직금은 빼고, 내가 넣은 돈만.</p>
+      </div>
+      <div class="field">
+        <label for="f-isa">올해 연금계좌로 옮긴 만기 ISA</label>
+        <div class="field-box"><input id="f-isa" inputmode="numeric" value="0"><span class="field-unit">만원</span></div>
+      </div>
+      <div class="field">
+        <label for="f-gain">ISA 만기 때 순이익 (가정)</label>
+        <div class="field-box"><input id="f-gain" inputmode="numeric" value="500"><span class="field-unit">만원</span></div>
+      </div>
+      <div class="field">
+        <label for="f-type">ISA 유형</label>
+        <div class="field-box"><select id="f-type"><option value="200">일반형 (비과세 200만원)</option><option value="400">서민형·농어민 (비과세 400만원)</option></select></div>
+      </div>
+    </form>
+    <p class="small mt3" id="msg"></p>
+  </section>
+
+  <dl class="stats">
+    <div class="stat"><dt>세액공제 어림</dt><dd id="s-credit">-</dd><span class="stat-note" id="s-credit-n"></span></div>
+    <div class="stat"><dt>공제 대상 금액</dt><dd id="s-base">-</dd><span class="stat-note" id="s-base-n"></span></div>
+    <div class="stat"><dt>남은 공제 한도</dt><dd id="s-left">-</dd><span class="stat-note" id="s-left-n"></span></div>
+    <div class="stat"><dt>ISA 만기 세금</dt><dd id="s-isa">-</dd><span class="stat-note" id="s-isa-n"></span></div>
+  </dl>
+
+  <div class="dash-grid">
+    <section class="sec" aria-labelledby="c-title">
+      <figure class="chart" id="chart">
+        <figcaption>
+          <p class="chart-title" id="c-title">공제 대상 금액과 남은 한도</p>
+          <p class="chart-note">만원 · 막대를 누르면 계산식 · 회색은 아직 채우지 않은 한도</p>
+        </figcaption>
+        <div id="chart-svg"></div>
+        <div class="tip" id="tip" hidden></div>
+      </figure>
+      <div class="legend"><span><i></i>채운 공제 대상</span><span><i class="l-mute"></i>남은 한도</span></div>
+    </section>
+
+    <section class="sec" aria-labelledby="h-title">
+      <div>
+        <p class="eyebrow">계산식</p>
+        <h2 class="sec-title" id="h-title">어떻게 셌나</h2>
+      </div>
+      <ul class="bullets" id="how"></ul>
+      <div class="callout">
+        <span class="callout-label">어림값</span>
+        <p>실제 환급액은 결정세액이 공제액보다 적으면 줄어듭니다. 다른 공제와 함께 계산되니 연말정산 미리보기로 확인하세요.</p>
+      </div>
+    </section>
+  </div>
+
+  <section class="sec" aria-labelledby="n-title">
+    <div>
+      <p class="eyebrow">바뀔 수 있는 것</p>
+      <h2 class="sec-title" id="n-title">정부 세제개편안 (국회 심사 중)</h2>
+    </div>
+    <div class="callout callout--warn">
+      <span class="callout-label">확인 필요</span>
+      <p>2026년 8월 발표된 세제개편 정부안에는 "생산적금융 ISA"(연 2천만원·총 2억원 납입) 신설과 청년 소득공제 등이 들어 있습니다. 2026년 11월 15일 기준 국회 조세소위에 계류 중으로 확정되지 않았고, 정부안대로라면 2027년 1월 1일 이후 가입분부터입니다. 기존 일반 ISA의 계약기간·납입한도를 바꾸려던 안은 9월 국무회의에서 빠졌습니다. 확정 여부는 국회 의안정보시스템과 재정경제부 발표로 확인하세요.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <dl class="foot-grid">
+      <dt>계정</dt><dd>@chart_nana_</dd>
+      <dt>기준일</dt><dd>2026.12.09</dd>
+      <dt>출처</dt><dd>신한투자증권 연금저축 안내(준법감시 심의 2026.1.6~2027.1.1 유효), 뉴시스 "달라진 연말정산"(2025.1.12, 연금계좌·ISA 전환·IRP 인출), 세제개편안 진행 정리(돈베이스, 2026.11.15 기준, 재정경제부·국회 의안 2221039 인용). 서민형 소득 기준과 ISA 가입 대상 세부는 공식 문서로 다시 확인하지 못했습니다.</dd>
+    </dl>
+    <p class="foot-note">투자 조언이 아닙니다. 계좌 선택과 상품을 권하지 않으며, 세법은 바뀔 수 있으니 가입·인출 전 금융회사와 국세청 안내를 확인하세요.</p>
+    <a class="foot-home" href="https://nanatraveler.github.io/">nanatraveler.github.io 다른 무료 자료 보기</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  /* g: in 넣을 때 · tax 세금 · out 뺄 때 */
+  var ROWS=[
+    {g:'in',n:'가입 대상',isa:'19세 이상 거주자 등, 금융소득종합과세 대상자 제외 <span class="badge">확인 필요</span>',ps:'나이 제한 없이 누구나',irp:'소득이 있는 사람'},
+    {g:'in',n:'납입 한도',isa:'연 2천만원, 총 1억원 (못 채운 한도는 다음 해로 이월)',ps:'연금계좌 합산 연 1,800만원 (연금저축+IRP+DC 개인 추가납입)',irp:'연금저축과 합산 연 1,800만원'},
+    {g:'in',n:'의무 기간',isa:'3년 이상',ps:'연금으로 받으려면 가입 5년 이상',irp:'연금으로 받으려면 가입 5년 이상'},
+    {g:'tax',n:'넣을 때 혜택',isa:'세액공제 없음',ps:'연 600만원까지 세액공제',irp:'연금저축과 합쳐 연 900만원까지 세액공제'},
+    {g:'tax',n:'공제율',isa:'—',ps:'총급여 5,500만원 이하 16.5%, 초과 13.2%',irp:'연금저축과 같음'},
+    {g:'tax',n:'수익 세금',isa:'순이익 200만원(서민형 400만원)까지 비과세, 넘는 몫 9.9% 분리과세 (지방소득세 포함)',ps:'받을 때까지 미룸 (과세이연)',irp:'받을 때까지 미룸 (과세이연)'},
+    {g:'tax',n:'연금 받을 때',isa:'만기 금액을 연금계좌로 옮기면 옮긴 돈의 10%(최대 300만원)를 그해 공제 한도에 더함',ps:'연금소득세: 70세 미만 5.5%, 80세 미만 4.4%, 80세 이상 3.3%. 사적연금이 연 1,500만원을 넘으면 종합과세나 16.5% 분리과세 중 선택',irp:'연금저축과 같음'},
+    {g:'out',n:'중간에 빼기',isa:'<span class="badge">확인 필요</span> 가입한 금융회사 안내로 확인',ps:'언제든 일부 인출 가능. 공제받은 원금과 수익은 기타소득세 16.5%',irp:'무주택자 주택 구입, 파산·회생, 3개월 이상 요양 같은 법정 사유만'},
+    {g:'out',n:'해지할 때',isa:'<span class="badge">확인 필요</span> 의무 기간 전 해지 조건은 금융회사 안내로 확인',ps:'연금 외로 받으면 공제받은 원금과 수익에 기타소득세 16.5%',irp:'연금저축과 같음 (기타소득세 16.5%)'},
+    {g:'out',n:'연금 개시',isa:'—',ps:'55세 이상',irp:'55세 이상'},
+    {g:'in',n:'운용 제한',isa:'—',ps:'안전자산 의무 비율 없음',irp:'자산의 30% 이상을 안전자산으로'}
+  ];
+  var $=function(id){return document.getElementById(id)};
+  var fmt=function(n){return (Math.round(n*10)/10).toLocaleString('ko-KR')};
+  var num=function(id){var v=parseFloat(String($(id).value).replace(/[^0-9.]/g,''));return isFinite(v)&&v>0?v:0};
+  var view='all',KEY='nt-isa-pension-compare';
+
+  function table(){
+    $('rows').innerHTML=ROWS.filter(function(r){return view==='all'||r.g===view}).map(function(r){
+      return '<tr><td>'+r.n+'</td><td data-label="ISA">'+r.isa+'</td><td data-label="연금저축">'+r.ps+'</td><td data-label="IRP">'+r.irp+'</td></tr>'}).join('');
+  }
+
+  function calc(){
+    var rate=+$('f-inc').value, ps=num('f-ps'), irp=num('f-irp'), isa=num('f-isa'), gain=num('f-gain'), free=+$('f-type').value;
+    var psB=Math.min(ps,600), irpB=Math.min(irp,900-psB), extraCap=Math.min(isa*0.1,300), extra=extraCap;
+    var base=psB+irpB+extra, cap=900+extraCap, left=Math.max(0,900-psB-irpB);
+    var credit=base*rate;
+    var over=Math.max(0,gain-free), isaTax=over*0.099;
+    return {rate:rate,ps:ps,irp:irp,isa:isa,psB:psB,irpB:irpB,extra:extra,base:base,cap:cap,left:left,credit:credit,gain:gain,free:free,over:over,isaTax:isaTax,
+      warn:(ps+irp>1800?'연금계좌 납입 한도(연 1,800만원)를 넘었습니다. 넘는 돈은 받아 주지 않을 수 있습니다.':'')};
+  }
+
+  function drawChart(R){
+    var bars=[
+      {n:'연금저축',v:R.psB,cap:600,how:'넣은 '+fmt(R.ps)+'만원 중 600만원 한도까지 '+fmt(R.psB)+'만원'},
+      {n:'IRP',v:R.irpB,cap:900-R.psB,how:'합산 900만원에서 연금저축 '+fmt(R.psB)+'만원을 뺀 '+fmt(900-R.psB)+'만원 한도 중 '+fmt(R.irpB)+'만원'},
+      {n:'ISA 전환 추가',v:R.extra,cap:300,how:'옮긴 '+fmt(R.isa)+'만원의 10%, 최대 300만원'}
+    ];
+    var box=$('chart-svg'),W=Math.max(280,box.clientWidth),rowH=38,labelW=92,valueW=74,top=6,H=top+bars.length*rowH+22,plotW=W-labelW-valueW,max=900;
+    var x=function(v){return labelW+v/max*plotW},s='';
+    for(var t=0;t<=max;t+=300){s+='<line class="c-grid" x1="'+x(t)+'" x2="'+x(t)+'" y1="'+top+'" y2="'+(H-22)+'"/><text x="'+x(t)+'" y="'+(H-6)+'" text-anchor="middle">'+t+'</text>'}
+    function bar(x0,w,y,h,cls){var r=Math.min(4,w);if(w<=0)return '';return '<path class="'+cls+'" d="M'+x0+' '+y+'h'+(w-r)+'a'+r+' '+r+' 0 0 1 '+r+' '+r+'v'+(h-2*r)+'a'+r+' '+r+' 0 0 1 -'+r+' '+r+'h-'+(w-r)+'z"/>'}
+    bars.forEach(function(b,i){var y=top+i*rowH+7,h=rowH-14,wv=b.v/max*plotW,wc=Math.max(0,b.cap)/max*plotW;
+      s+='<g data-i="'+i+'"><rect class="c-hit" x="0" y="'+(y-7)+'" width="'+W+'" height="'+rowH+'"/>'
+        +bar(labelW,wc,y,h,'c-mute')+(b.v>0?bar(labelW,Math.max(4,wv),y,h,'c-1'):'')
+        +'<text class="c-label" x="'+(labelW-8)+'" y="'+(y+h/2+4.5)+'" text-anchor="end">'+b.n+'</text>'
+        +'<text class="c-value" x="'+(labelW+Math.max(wv,wc)+6)+'" y="'+(y+h/2+4.5)+'">'+fmt(b.v)+' / '+fmt(Math.max(0,b.cap))+'</text></g>'});
+    s+='<line class="c-axis" x1="'+labelW+'" x2="'+labelW+'" y1="'+top+'" y2="'+(H-22)+'"/>';
+    box.innerHTML='<svg width="'+W+'" height="'+H+'" role="img" aria-label="계좌별 세액공제 대상 금액과 한도 막대">'+s+'</svg>';
+    var tip=$('tip');
+    box.querySelectorAll('g[data-i]').forEach(function(g){var b=bars[+g.getAttribute('data-i')];
+      var show=function(){tip.innerHTML='<b>'+b.n+' '+fmt(b.v)+'만원</b>'+b.how;tip.hidden=false;tip.style.whiteSpace='normal';tip.style.maxWidth='260px';
+        var gb=g.getBoundingClientRect(),cb=$('chart').getBoundingClientRect();tip.style.top=(gb.bottom-cb.top+2)+'px';tip.style.left=Math.min(labelW,Math.max(0,cb.width-tip.offsetWidth))+'px'};
+      g.addEventListener('pointerenter',show);g.addEventListener('click',show);g.addEventListener('pointerleave',function(){tip.hidden=true})});
+  }
+
+  function render(){
+    var R=calc(), pct=(R.rate*100).toFixed(1);
+    $('s-credit').innerHTML=fmt(R.credit)+'<small>만원</small>';$('s-credit-n').textContent='공제율 '+pct+'%';
+    $('s-base').innerHTML=fmt(R.base)+'<small>만원</small>';$('s-base-n').textContent='한도 '+fmt(R.cap)+'만원';
+    $('s-left').innerHTML=fmt(R.left)+'<small>만원</small>';$('s-left-n').textContent='더 넣으면 '+fmt(R.left*R.rate)+'만원 더';
+    $('s-isa').innerHTML=fmt(R.isaTax)+'<small>만원</small>';$('s-isa-n').textContent='비과세 '+R.free+'만원 넘는 '+fmt(R.over)+'만원 × 9.9%';
+    $('how').innerHTML=[
+      '연금저축 공제 대상 = min(넣은 돈, 600만원) = <b>'+fmt(R.psB)+'만원</b>',
+      'IRP 공제 대상 = min(넣은 돈, 900만원 − 연금저축 몫) = <b>'+fmt(R.irpB)+'만원</b>',
+      'ISA 전환 추가 = min(옮긴 돈 × 10%, 300만원) = <b>'+fmt(R.extra)+'만원</b>',
+      '세액공제 = 공제 대상 '+fmt(R.base)+'만원 × '+pct+'% = <b>'+fmt(R.credit)+'만원</b>',
+      'ISA 세금 = max(0, 순이익 − '+R.free+'만원) × 9.9% = <b>'+fmt(R.isaTax)+'만원</b>'
+    ].map(function(t){return '<li>'+t+'</li>'}).join('');
+    $('msg').textContent=R.warn;
+    drawChart(R);
+    try{localStorage.setItem(KEY,JSON.stringify({inc:$('f-inc').value,ps:$('f-ps').value,irp:$('f-irp').value,isa:$('f-isa').value,gain:$('f-gain').value,type:$('f-type').value}))}catch(e){}
+  }
+  try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){$('f-inc').value=s.inc;$('f-ps').value=s.ps;$('f-irp').value=s.irp;$('f-isa').value=s.isa;$('f-gain').value=s.gain;$('f-type').value=s.type}}catch(e){}
+  $('view').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;view=b.getAttribute('data-v');
+    this.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});table()});
+  $('calc').addEventListener('input',render);$('calc').addEventListener('change',render);$('calc').addEventListener('submit',function(e){e.preventDefault()});
+  var timer;window.addEventListener('resize',function(){clearTimeout(timer);timer=setTimeout(render,120)});
+  table();render();
+})();
+</script>
+</body>
+</html>
